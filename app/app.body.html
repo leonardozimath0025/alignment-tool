@@ -1,0 +1,68 @@
+<header class="band"><div class="wrap">
+  <h1>Wheel Alignment</h1>
+  <p class="sub" id="carline">1993 Nissan 240SX (S13)</p>
+  <div class="chips" id="chips"></div>
+</div></header>
+
+<main>
+<section class="band" style="padding-top:0"><div class="wrap top">
+  <div>
+    <div class="fig" id="fig"><svg id="car" role="img" aria-label="Top view of the car with each wheel's alignment readings"></svg><span class="sample" id="sampleTag" hidden>Sample readings</span></div>
+    <p class="small" style="margin-top:8px">Wheel angles drawn ×8 so toe is visible. Toe-in positive, camber negative = top leans in.</p>
+  </div>
+  <div>
+    <div id="sensorNotice"></div>
+    <div class="totals" id="totals"></div>
+    <h2>Measure</h2>
+    <div class="list" id="measure"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Results against your targets</h2>
+  <div class="scroll"><table id="restable"></table></div>
+  <div id="resnotes" class="small" style="margin-top:8px"></div>
+  <div class="actions" style="margin-top:12px">
+    <button class="btn" id="btnSave">Save to history</button>
+    <button class="btn ghost" id="btnCopy">Copy summary</button>
+    <button class="btn ghost" id="btnClear">Clear readings</button>
+    <span id="copyMsg" class="small" style="align-self:center"></span>
+  </div>
+  <div id="truthBox"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <details id="dTools"><summary>Manual tools (no sensors needed)</summary>
+    <div class="cols">
+      <div>
+        <h3>String or tape toe</h3>
+        <p class="small">Gap from each string to the rim lip, front and rear of the wheel, at hub height. Strings parallel to each other and to the car.</p>
+        <div class="form" id="strForm"></div>
+        <div id="strOut"></div>
+      </div>
+      <div>
+        <h3>Caster from a digital angle gauge</h3>
+        <p class="small">Brake held. Read camber with the wheel turned toward its own side (inside of the turn), then away (outside). Optional: gauge laid fore-aft on the wheel for SAI, front end up positive.</p>
+        <div class="form" id="gForm"></div>
+        <div id="gOut"></div>
+        <h3 style="margin-top:16px">Toe converter</h3>
+        <div class="form" id="cvForm"></div>
+        <div id="cvOut"></div>
+      </div>
+    </div>
+  </details>
+  <details id="dHist"><summary>History</summary><div id="hist"></div>
+    <h3 style="margin-top:12px">Export or import</h3>
+    <p class="small">Everything (settings, calibration, readings, history) as text. Paste it into a chat with Claude for a second look, or into the other copy of this app.</p>
+    <textarea id="ioText" aria-label="Export or import text"></textarea>
+    <div class="actions" style="margin-top:8px"><button class="btn small" id="btnExport">Fill with export</button><button class="btn small ghost" id="btnCopyExport">Copy</button><button class="btn small ghost" id="btnImport">Import pasted text</button><span id="ioMsg" class="small" style="align-self:center"></span></div>
+  </details>
+  <details id="dSet"><summary>Car, targets and settings</summary><div id="settings"></div></details>
+  <details id="dHelp"><summary>Kit, method and accuracy</summary><div id="help"></div></details>
+</div></section>
+</main>
+
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+  <div class="ovbar"><div><b id="ovName"></b><div class="prog" id="ovProg"></div></div><button class="btn small ghost" id="ovClose">Close</button></div>
+  <div class="ovbody" id="ovBody"></div>
+</div>
