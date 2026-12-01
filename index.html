@@ -1,0 +1,1939 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Alignment">
+<title>Wheel Alignment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool: a precision instrument you use crouched next to a wheel
+   IDEA the readout screen of an alignment rack: the car from above, every wheel's angles beside it, in or out of spec
+   PICTURE large top-view car with the wheels drawn at their toe (exaggerated) and live values at each corner
+   COLOUR pure white and near-black, one mint field for "in spec", one red for "out"; at night black with mint ink
+   TYPE Space Grotesk 700 for readings and titles + Inter for text
+   LAYOUT laptop: readout 60% left, totals and measure list right; phone: title, readout, then the measure list */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b0c0c);--ink:light-dark(#0b0c0c,#f1f4f2);--mute:light-dark(#5b625e,#9aa29e);--line:light-dark(#e3e7e4,#262b28);
+--card:light-dark(#f5f7f6,#131615);--mint:light-dark(#b8f5d0,#b8f5d0);--mintField:light-dark(#b8f5d0,#11271a);--mintInk:light-dark(#0a4f31,#b8f5d0);
+--bad:light-dark(#c92a2a,#ff7070);--badField:light-dark(#ffe2df,#3a1514);--btn:light-dark(#0b0c0c,#b8f5d0);--btnInk:light-dark(#ffffff,#0b0c0c);--warn:light-dark(#8a5a00,#ffcf70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.band{padding-block:clamp(16px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0}
+h2{font-size:24px;line-height:1.1;margin:0 0 12px}
+h3{font-size:17px;margin:0}
+p{margin:0 0 10px}
+.sub{color:var(--mute);font-size:15px;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;background:var(--bg);color:var(--ink);white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--mute);display:inline-block}
+.chip.ok i{background:#17a35c}.chip.bad i{background:var(--bad)}.chip.warn i{background:#e0a100}
+button.chip{cursor:pointer;font:inherit;font-size:14px}
+.top{display:grid;gap:20px}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}}
+.fig{position:relative;height:clamp(400px,62vh,560px);border-radius:16px;background:var(--card);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.sample{position:absolute;left:12px;top:12px;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--mute)}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-bottom:16px}
+.tot{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tot b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;line-height:1.1;white-space:nowrap}
+.tot span{font-size:13px;color:var(--mute)}
+.tot.ok{background:var(--mintField);border-color:transparent}.tot.ok b{color:var(--mintInk)}
+.tot.out{background:var(--badField);border-color:transparent}.tot.out b{color:var(--bad)}
+.list{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.row .meta{font-size:13px;color:var(--mute)}
+.row .opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.btn{appearance:none;border:0;border-radius:10px;background:var(--btn);color:var(--btnInk);font:600 15px/1 Inter,system-ui,sans-serif;padding:12px 16px;min-height:44px;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{min-height:36px;padding:8px 12px;font-size:14px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #3a8ef6;outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{appearance:none;border:0;background:transparent;color:var(--ink);font:500 14px Inter,system-ui,sans-serif;padding:8px 12px;min-height:36px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.notice{border-radius:12px;padding:14px 16px;background:var(--badField);margin-bottom:14px}
+.notice.calm{background:var(--card)}
+.notice b{display:block;margin-bottom:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.ok{color:var(--mintInk);background:var(--mintField)}td.out{color:var(--bad);background:var(--badField)}
+.num{font-variant-numeric:tabular-nums}
+details{border-top:1px solid var(--line);padding-block:6px}
+details>summary{cursor:pointer;font:700 20px/1.3 "Space Grotesk",Inter,sans-serif;padding:10px 0;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";float:right;color:var(--mute)}
+details[open]>summary::after{content:"\2212"}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 12px;margin:8px 0 14px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input,select,textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.cols{display:grid;gap:24px}
+@media(min-width:900px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.small{font-size:13px;color:var(--mute)}
+.warnline{color:var(--warn);font-size:14px}
+.badline{color:var(--bad);font-size:14px}
+/* runner */
+.ov{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;overflow-y:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.ov[hidden]{display:none!important}
+.ovbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px max(16px,env(safe-area-inset-left,0px)) 12px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.ovbar .prog{font-size:14px;color:var(--mute)}
+.ovbody{padding:18px max(16px,env(safe-area-inset-left,0px)) 24px;max-width:760px;width:100%;margin:0 auto;display:grid;gap:14px}
+.steptitle{font:700 clamp(26px,6vw,38px)/1.08 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+.dial{position:relative;height:250px;border-radius:16px;background:var(--card);overflow:hidden}
+.dial>svg{position:absolute;inset:0;width:100%;height:100%}
+.status{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:600;min-height:28px}
+.status.ok{color:var(--mintInk)}.status.bad{color:var(--bad)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:#17a35c;transition:width .1s}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.dots i.d{background:#17a35c}.dots i.c{background:var(--ink)}
+.big{font:700 clamp(54px,16vw,96px)/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.resgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 4px}}
+@media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+
+body{padding-top:env(safe-area-inset-top,0px)}
+</style></head><body>
+<header class="band"><div class="wrap">
+  <h1>Wheel Alignment</h1>
+  <p class="sub" id="carline">1993 Nissan 240SX (S13)</p>
+  <div class="chips" id="chips"></div>
+</div></header>
+
+<main>
+<section class="band" style="padding-top:0"><div class="wrap top">
+  <div>
+    <div class="fig" id="fig"><svg id="car" role="img" aria-label="Top view of the car with each wheel's alignment readings"></svg><span class="sample" id="sampleTag" hidden>Sample readings</span></div>
+    <p class="small" style="margin-top:8px">Wheel angles drawn ×8 so toe is visible. Toe-in positive, camber negative = top leans in.</p>
+  </div>
+  <div>
+    <div id="sensorNotice"></div>
+    <div class="totals" id="totals"></div>
+    <h2>Measure</h2>
+    <div class="list" id="measure"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Results against your targets</h2>
+  <div class="scroll"><table id="restable"></table></div>
+  <div id="resnotes" class="small" style="margin-top:8px"></div>
+  <div class="actions" style="margin-top:12px">
+    <button class="btn" id="btnSave">Save to history</button>
+    <button class="btn ghost" id="btnCopy">Copy summary</button>
+    <button class="btn ghost" id="btnClear">Clear readings</button>
+    <span id="copyMsg" class="small" style="align-self:center"></span>
+  </div>
+  <div id="truthBox"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <details id="dTools"><summary>Manual tools (no sensors needed)</summary>
+    <div class="cols">
+      <div>
+        <h3>String or tape toe</h3>
+        <p class="small">Gap from each string to the rim lip, front and rear of the wheel, at hub height. Strings parallel to each other and to the car.</p>
+        <div class="form" id="strForm"></div>
+        <div id="strOut"></div>
+      </div>
+      <div>
+        <h3>Caster from a digital angle gauge</h3>
+        <p class="small">Brake held. Read camber with the wheel turned toward its own side (inside of the turn), then away (outside). Optional: gauge laid fore-aft on the wheel for SAI, front end up positive.</p>
+        <div class="form" id="gForm"></div>
+        <div id="gOut"></div>
+        <h3 style="margin-top:16px">Toe converter</h3>
+        <div class="form" id="cvForm"></div>
+        <div id="cvOut"></div>
+      </div>
+    </div>
+  </details>
+  <details id="dHist"><summary>History</summary><div id="hist"></div>
+    <h3 style="margin-top:12px">Export or import</h3>
+    <p class="small">Everything (settings, calibration, readings, history) as text. Paste it into a chat with Claude for a second look, or into the other copy of this app.</p>
+    <textarea id="ioText" aria-label="Export or import text"></textarea>
+    <div class="actions" style="margin-top:8px"><button class="btn small" id="btnExport">Fill with export</button><button class="btn small ghost" id="btnCopyExport">Copy</button><button class="btn small ghost" id="btnImport">Import pasted text</button><span id="ioMsg" class="small" style="align-self:center"></span></div>
+  </details>
+  <details id="dSet"><summary>Car, targets and settings</summary><div id="settings"></div></details>
+  <details id="dHelp"><summary>Kit, method and accuracy</summary><div id="help"></div></details>
+</div></section>
+</main>
+
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+  <div class="ovbar"><div><b id="ovName"></b><div class="prog" id="ovProg"></div></div><button class="btn small ghost" id="ovClose">Close</button></div>
+  <div class="ovbody" id="ovBody"></div>
+</div>
+
+<script>
+/* AlignCore: phone-sensor wheel alignment math. Pure functions, no DOM.
+   Frames
+   - Phone body (W3C device frame): x right, y toward top of screen, z out of the screen.
+   - Accel "up" u: spec-sign accelerationIncludingGravity (reaction, points up at rest), bias-corrected, unit.
+   - Gyro world GW: z up, yaw arbitrary. Yaw angles are CCW seen from above (turning left is positive).
+   - Car: X forward, Y left, Z up.  Toe-in positive. Camber positive = top outward.
+     Caster positive = top of steering axis rearward. SAI positive = top inboard.
+     Floor roll positive = right side lower. Floor pitch positive = nose higher. */
+(function (root) {
+  'use strict';
+  const D2R = Math.PI / 180, R2D = 180 / Math.PI, G0 = 9.80665;
+
+  const V = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    len: a => Math.hypot(a[0], a[1], a[2]),
+    unit: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+    angle: (a, b) => Math.atan2(Math.hypot(...V.cross(a, b)), V.dot(a, b)),
+  };
+
+  const Q = {
+    mul: (a, b) => [
+      a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+      a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+      a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+      a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]],
+    conj: q => [q[0], -q[1], -q[2], -q[3]],
+    norm: q => { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; },
+    axisAngle: (ax, ang) => { const u = V.unit(ax), s = Math.sin(ang / 2); return [Math.cos(ang / 2), u[0] * s, u[1] * s, u[2] * s]; },
+    fromRotVec: r => { const a = V.len(r); if (a < 1e-12) return Q.norm([1, r[0] / 2, r[1] / 2, r[2] / 2]); return Q.axisAngle(r, a); },
+    toRotVec: q => {
+      let [w, x, y, z] = q; if (w < 0) { w = -w; x = -x; y = -y; z = -z; }
+      const s = Math.hypot(x, y, z); if (s < 1e-12) return [2 * x, 2 * y, 2 * z];
+      const a = 2 * Math.atan2(s, w); return [x * a / s, y * a / s, z * a / s];
+    },
+    rot: (q, v) => { const p = Q.mul(Q.mul(q, [0, v[0], v[1], v[2]]), Q.conj(q)); return [p[1], p[2], p[3]]; },
+    fromTwo: (a, b) => {
+      a = V.unit(a); b = V.unit(b); const c = V.cross(a, b), d = V.dot(a, b);
+      if (d < -0.999999) { let ax = V.cross([1, 0, 0], a); if (V.len(ax) < 1e-6) ax = V.cross([0, 1, 0], a); return Q.axisAngle(ax, Math.PI); }
+      return Q.norm([1 + d, c[0], c[1], c[2]]);
+    },
+    fromAxes: (x, y, z) => { // columns = body axes expressed in world
+      const m00 = x[0], m01 = y[0], m02 = z[0], m10 = x[1], m11 = y[1], m12 = z[1], m20 = x[2], m21 = y[2], m22 = z[2];
+      const tr = m00 + m11 + m22; let q;
+      if (tr > 0) { const s = Math.sqrt(tr + 1) * 2; q = [0.25 * s, (m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s]; }
+      else if (m00 > m11 && m00 > m22) { const s = Math.sqrt(1 + m00 - m11 - m22) * 2; q = [(m21 - m12) / s, 0.25 * s, (m01 + m10) / s, (m02 + m20) / s]; }
+      else if (m11 > m22) { const s = Math.sqrt(1 + m11 - m00 - m22) * 2; q = [(m02 - m20) / s, (m01 + m10) / s, 0.25 * s, (m12 + m21) / s]; }
+      else { const s = Math.sqrt(1 + m22 - m00 - m11) * 2; q = [(m10 - m01) / s, (m02 + m20) / s, (m12 + m21) / s, 0.25 * s]; }
+      return Q.norm(q);
+    },
+    avg: qs => {
+      const r = [0, 0, 0, 0], q0 = qs[0];
+      for (const q of qs) { const s = (q[0] * q0[0] + q[1] * q0[1] + q[2] * q0[2] + q[3] * q0[3]) < 0 ? -1 : 1; for (let i = 0; i < 4; i++) r[i] += s * q[i]; }
+      return Q.norm(r);
+    },
+  };
+
+  const wrap180 = a => { a = ((a + 180) % 360 + 360) % 360 - 180; return a; };
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const asinD = x => Math.asin(clamp(x, -1, 1)) * R2D;
+
+  /* ---------------- Sensor fusion ---------------- */
+  const DEFAULT_CAL = { accelSign: 0, accelBias: [0, 0, 0], accelScale: [1, 1, 1], gyroPerm: [0, 1, 2], gyroMap: [1, 1, 1], gyroUnit: 1, gyroBias: [0, 0, 0], when: 0 };
+
+  class Fusion {
+    constructor(cal, opts = {}) {
+      this.cal = Object.assign({}, DEFAULT_CAL, cal || {});
+      this.signGuess = opts.signGuess || 1;
+      this.q = null; this.t = null; this.gaps = 0; this.lastGapT = -1e12; this.count = 0;
+      this.hist = []; this.keepMs = (opts.keepSec || 6) * 1000;
+      this.tiltGain = opts.tiltGain == null ? 0.02 : opts.tiltGain;
+      this.hasGyro = false;
+    }
+    setCal(cal) { this.cal = Object.assign({}, DEFAULT_CAL, cal || {}); this.q = null; this.hist = []; }
+    sign() { return this.cal.accelSign || this.signGuess; }
+    accel(a) { const s = this.sign(), b = this.cal.accelBias, k = this.cal.accelScale || [1, 1, 1]; return [(s * a[0] - b[0]) / k[0], (s * a[1] - b[1]) / k[1], (s * a[2] - b[2]) / k[2]]; }
+    gyroMapped(w) { if (!w) return null; const m = this.cal.gyroMap, k = this.cal.gyroUnit * D2R, p = this.cal.gyroPerm || [0, 1, 2]; return [w[p[0]] * m[0] * k, w[p[1]] * m[1] * k, w[p[2]] * m[2] * k]; }
+    push(s) {
+      const a = this.accel(s.a), wm = this.gyroMapped(s.w);
+      const w = wm ? V.sub(wm, this.cal.gyroBias) : null;
+      if (w) this.hasGyro = true;
+      this.count++;
+      if (this.q === null) { this.q = Q.fromTwo(V.unit(a), [0, 0, 1]); this.t = s.t; this.rec(s, a, w, wm); return; }
+      let dt = (s.t - this.t) / 1000; this.t = s.t;
+      if (!(dt > 0)) dt = 0;
+      if (dt > 0.12) { this.gaps++; this.lastGapT = s.t; }
+      if (w && dt > 0) this.q = Q.norm(Q.mul(this.q, Q.fromRotVec(V.mul(w, Math.min(dt, 0.12)))));
+      // gentle tilt correction while the phone is near-still (yaw-neutral: axis is horizontal)
+      if (this.tiltGain > 0) {
+        const am = V.len(a), wn = w ? V.len(w) : 0;
+        const wt = Math.exp(-Math.pow(wn / 0.035, 2)) * Math.exp(-Math.pow((am - G0) / 0.25, 2));
+        if (wt > 0.05) {
+          const aW = Q.rot(this.q, V.unit(a)); const e = V.cross(aW, [0, 0, 1]);
+          this.q = Q.norm(Q.mul(Q.fromRotVec(V.mul(e, this.tiltGain * wt)), this.q));
+        }
+      }
+      this.rec(s, a, w, wm);
+    }
+    rec(s, a, w, wm) {
+      this.hist.push({ t: s.t, a, ar: s.a, w, wm, wr0: s.w || null, q: this.q });
+      const cut = s.t - this.keepMs; let i = 0; while (i < this.hist.length && this.hist[i].t < cut) i++; if (i) this.hist.splice(0, i);
+    }
+    // up vector (bias corrected) in GW frame check
+    tilt() { const h = this.hist[this.hist.length - 1]; return h ? V.unit(h.a) : [0, 0, 1]; }
+  }
+
+  function windowOf(hist, t0, t1) { const r = []; for (const h of hist) if (h.t >= t0 && h.t <= t1) r.push(h); return r; }
+  function stats(win) {
+    const n = win.length; if (!n) return null;
+    let am = [0, 0, 0], ar = [0, 0, 0], wr = 0, wn = 0;
+    for (const h of win) { am = V.add(am, h.a); ar = V.add(ar, h.ar); if (h.w) { wr += V.dot(h.w, h.w); wn++; } }
+    am = V.mul(am, 1 / n); ar = V.mul(ar, 1 / n); let as = 0; for (const h of win) { const d = V.sub(h.a, am); as += V.dot(d, d); }
+    return { am, ar, u: V.unit(am), accStd: Math.sqrt(as / n), gyroRms: wn ? Math.sqrt(wr / wn) * R2D : 0, n };
+  }
+
+  function summarize(hist, t0, t1) {
+    const win = windowOf(hist, t0, t1); const st = stats(win);
+    let wm = [0, 0, 0], wr = [0, 0, 0], nw = 0; for (const h of win) { if (h.wm) { wm = V.add(wm, h.wm); wr = V.add(wr, h.wr0); nw++; } }
+    wm = nw ? V.mul(wm, 1 / nw) : null; wr = nw ? V.mul(wr, 1 / nw) : null;
+    const qa = Q.avg(win.map(h => h.q));
+    const c = Q.fromTwo(Q.rot(qa, st.u), [0, 0, 1]); const qc = Q.norm(Q.mul(c, qa));
+    return { t0, t1, t: (t0 + t1) / 2, n: win.length, u: st.u, am: st.am, aMag: V.len(st.am), accStd: st.accStd, gyroRms: st.gyroRms, aRaw: st.ar, wMapped: wm, wRaw: wr, q: qa, qc };
+  }
+
+  class Capturer {
+    constructor(o) { this.o = Object.assign({ settle: 0.5, window: 2.0, gyroMax: 1.2, accStdMax: 0.09, look: 0.4, needMove: false }, o || {}); this.reset(); }
+    reset() { this.stillSince = null; this.collect = null; this.state = 'moving'; this.progress = 0; this.locked = false; this.moved = !this.o.needMove; }
+    update(f, accept) {
+      const t = f.t; const win = windowOf(f.hist, t - this.o.look * 1000, t); const st = stats(win);
+      if (!st) return { state: 'moving', live: null };
+      const still = st.gyroRms < this.o.gyroMax && st.accStd < this.o.accStdMax && (t - f.lastGapT) > 400 && win.length >= 6;
+      const live = { u: st.u, ar: st.ar, still, gyroRms: st.gyroRms, accStd: st.accStd, aMag: V.len(st.am), q: f.q };
+      if (this.locked) return { state: 'done', live };
+      if (!still) this.moved = true;
+      if (!this.moved) { this.state = 'waiting'; this.progress = 0; live.reject = null; return { state: 'waiting', live }; }
+      const bad = accept ? accept(live, f) : null; live.reject = bad || null;
+      if (!still || bad) { this.stillSince = null; this.collect = null; this.progress = 0; this.state = still ? 'reject' : 'moving'; return { state: this.state, live }; }
+      if (this.stillSince === null) this.stillSince = t;
+      if ((t - this.stillSince) / 1000 < this.o.settle) { this.state = 'settling'; this.progress = 0; return { state: 'settling', live }; }
+      if (this.collect === null) this.collect = t;
+      const el = (t - this.collect) / 1000; this.progress = Math.min(1, el / this.o.window); this.state = 'collecting';
+      if (el >= this.o.window) { this.locked = true; this.state = 'done'; return { state: 'done', live, result: summarize(f.hist, this.collect, t) }; }
+      return { state: 'collecting', live };
+    }
+  }
+
+  /* ---------------- Calibration ---------------- */
+  // Decide gyro axis signs and units by checking that integrated rotation explains the measured gravity motion.
+  function gyroCheck(samples, accelSign) {
+    const s = accelSign || 1; if (samples.length < 30) return { ok: false, msg: 'Not enough motion data' };
+    const A = samples.map(p => V.mul(p.a, s));
+    // light smoothing of accel direction (+-3 samples)
+    const U = A.map((_, i) => { let m = [0, 0, 0]; for (let k = Math.max(0, i - 3); k <= Math.min(A.length - 1, i + 3); k++) m = V.add(m, A[k]); return V.unit(m); });
+    // Browsers disagree on rotationRate: some report rad/s, and some (WebKit) swap which of alpha/beta/gamma is
+    // which axis. Try every axis order, sign and unit and keep the one that explains the gravity motion.
+    const cands = [], perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+    for (const perm of perms) for (const unit of [1, R2D]) for (const sx of [1, -1]) for (const sy of [1, -1]) for (const sz of [1, -1]) cands.push({ perm, map: [sx, sy, sz], unit });
+    let total = 0; // total rotation seen by accel
+    for (let i = 1; i < U.length; i++) total += V.angle(U[i - 1], U[i]);
+    if (total * R2D < 60) return { ok: false, msg: 'Move the phone more: tumble it around for a few seconds' };
+    if (!samples.some(p => p.w)) return { ok: false, noGyro: true, msg: 'This phone/browser reports no gyroscope' };
+    let best = null, second = null;
+    for (const c of cands) {
+      let q = [1, 0, 0, 0], err = 0, cnt = 0;
+      for (let i = 1; i < samples.length; i++) {
+        const p = samples[i], w = p.w; let dt = (p.t - samples[i - 1].t) / 1000; if (!(dt > 0) || dt > 0.2) dt = 0;
+        if (w) q = Q.norm(Q.mul(q, Q.fromRotVec(V.mul([w[c.perm[0]] * c.map[0], w[c.perm[1]] * c.map[1], w[c.perm[2]] * c.map[2]], c.unit * D2R * dt))));
+        const mag = V.len(A[i]);
+        if (Math.abs(mag - G0) < 1.5) { const pred = Q.rot(Q.conj(q), U[0]); const e = V.angle(pred, U[i]); err += e * e; cnt++; }
+      }
+      c.err = Math.sqrt(err / Math.max(cnt, 1)) * R2D;
+      if (!best || c.err < best.err) { second = best; best = c; } else if (!second || c.err < second.err) second = c;
+    }
+    const ok = best.err < 12 && (!second || second.err > best.err * 1.5);
+    return { ok, perm: best.perm, map: best.map, unit: best.unit, err: best.err, err2: second ? second.err : null, rotSeen: total * R2D, msg: ok ? '' : 'Gyro check was inconclusive; repeat with a slower, larger tumble' };
+  }
+
+  // Six still poses (screen up/down, upright/upside down, right/left edge down). Fits offset b and scale s per axis
+  // so that |(a - b) / s| = g in every pose. Angles only depend on ratios, so g is taken as standard gravity.
+  function calibrationFrom(w, gyro) {
+    const need = ['up', 'dn', 'yu', 'yd', 'xr', 'xl'];
+    for (const k of need) if (!w[k]) return { ok: false, msg: 'Missing pose ' + k };
+    const sign = w.up.aRaw[2] >= 0 ? 1 : -1;
+    const P = need.map(k => V.mul(w[k].aRaw, sign));
+    if (!(P[0][2] > 8 && P[1][2] < -8 && P[2][1] > 8 && P[3][1] < -8 && P[4][0] < -8 && P[5][0] > 8)) return { ok: false, msg: 'A pose was not held the right way round; run calibration again' };
+    let b = [(P[4][0] + P[5][0]) / 2, (P[2][1] + P[3][1]) / 2, (P[0][2] + P[1][2]) / 2];
+    let s = [(P[5][0] - P[4][0]) / 2 / G0, (P[2][1] - P[3][1]) / 2 / G0, (P[0][2] - P[1][2]) / 2 / G0];
+    const res = (bb, ss) => P.map(p => Math.hypot((p[0] - bb[0]) / ss[0], (p[1] - bb[1]) / ss[1], (p[2] - bb[2]) / ss[2]) - G0);
+    for (let it = 0; it < 20; it++) {
+      const r0 = res(b, s), x = [...b, ...s]; const J = r0.map(() => new Array(6).fill(0));
+      for (let j = 0; j < 6; j++) { const xx = x.slice(); const h = j < 3 ? 1e-5 : 1e-7; xx[j] += h; const r1 = res(xx.slice(0, 3), xx.slice(3)); r0.forEach((v, i) => { J[i][j] = (r1[i] - v) / h; }); }
+      const sol = solveNormal(J, r0.map(v => -v)); if (!sol) break;
+      b = b.map((v, i) => v + sol.x[i]); s = s.map((v, i) => v + sol.x[3 + i]);
+      if (Math.max(...sol.x.map(Math.abs)) < 1e-10) break;
+    }
+    const fitRms = Math.sqrt(res(b, s).reduce((a, v) => a + v * v, 0) / 6);
+    if (!s.every(v => v > 0.9 && v < 1.1) || !isFinite(fitRms)) return { ok: false, msg: 'Calibration fit failed; hold each pose still and run it again' };
+    const gyroMap = gyro && gyro.ok ? gyro.map : [1, 1, 1], gyroUnit = gyro && gyro.ok ? gyro.unit : 1, gyroPerm = gyro && gyro.ok ? gyro.perm : [0, 1, 2];
+    let gyroBias = [0, 0, 0];
+    if (w.up.wRaw) { const k = gyroUnit * D2R, r = w.up.wRaw; gyroBias = [r[gyroPerm[0]] * gyroMap[0] * k, r[gyroPerm[1]] * gyroMap[1] * k, r[gyroPerm[2]] * gyroMap[2] * k]; if (V.len(gyroBias) * R2D > 1.5) gyroBias = [0, 0, 0]; }
+    const biasDeg = Math.atan(Math.hypot(...b) / G0) * R2D;
+    return { ok: true, cal: { accelSign: sign, accelBias: b, accelScale: s, gyroPerm, gyroMap, gyroUnit, gyroBias, gyroOk: !!(gyro && gyro.ok), when: Date.now() }, fitRms, biasDeg };
+  }
+
+  /* ---------------- Placement geometry ---------------- */
+  // Phone lying flat on the shelf of an L-angle whose upright leg is against the wheel/body surface.
+  // The phone's x axis is the surface normal; the surface's horizontal line yaw is what we want.
+  // Yaw of the surface's horizontal line, measured about N (the floor normal in the gyro frame; [0,0,1] if unknown).
+  function planeYaw(n, y, N) {
+    N = N || [0, 0, 1];
+    let h = V.unit(V.cross(N, n)); if (V.dot(h, y) < 0) h = V.mul(h, -1);
+    const e1 = V.unit(V.sub([1, 0, 0], V.mul(N, N[0]))), e2 = V.cross(N, e1);
+    return Math.atan2(V.dot(h, e2), V.dot(h, e1)) * R2D;
+  }
+  function placementYaw(cap) {
+    const n = Q.rot(cap.qc, [1, 0, 0]), y = Q.rot(cap.qc, [0, 1, 0]);
+    return { yaw: planeYaw(n, y), n, y, elevY: asinD(y[2]), faceUp: cap.u[2] > 0, surfTilt: asinD(n[2]) };
+  }
+  // Floor normal in the gyro frame from floor pitch (nose up +) and roll (right side low +), given the car's forward yaw.
+  function floorNormal(fwdYawDeg, pitch, roll) {
+    const a = fwdYawDeg * D2R, F = [Math.cos(a), Math.sin(a), 0], L = [-Math.sin(a), Math.cos(a), 0];
+    return V.unit(V.sub(V.sub([0, 0, 1], V.mul(F, Math.tan((pitch || 0) * D2R))), V.mul(L, Math.tan((roll || 0) * D2R))));
+  }
+  const elevY = u => asinD(u[1]);
+
+  /* ---------------- Least squares helpers ---------------- */
+  function solveNormal(A, b, w) { // weighted LS: minimise sum w_i (A_i x - b_i)^2
+    const m = A.length, n = A[0].length; const N = Array.from({ length: n }, () => new Array(n).fill(0)), r = new Array(n).fill(0);
+    for (let i = 0; i < m; i++) { const wi = w ? w[i] : 1; for (let j = 0; j < n; j++) { if (!A[i][j]) continue; r[j] += wi * A[i][j] * b[i]; for (let k = 0; k < n; k++) N[j][k] += wi * A[i][j] * A[i][k]; } }
+    const inv = invert(N); if (!inv) return null;
+    const x = inv.map(row => row.reduce((s, v, k) => s + v * r[k], 0));
+    return { x, cov: inv };
+  }
+  function invert(M) {
+    const n = M.length, A = M.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+    const scale = Math.max(1e-30, ...M.map((r, i) => Math.abs(r[i])));
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let i = c + 1; i < n; i++) if (Math.abs(A[i][c]) > Math.abs(A[p][c])) p = i;
+      if (Math.abs(A[p][c]) < 1e-10 * scale) return null;
+      [A[c], A[p]] = [A[p], A[c]]; const d = A[c][c]; for (let j = 0; j < 2 * n; j++) A[c][j] /= d;
+      for (let i = 0; i < n; i++) if (i !== c) { const f = A[i][c]; if (f) for (let j = 0; j < 2 * n; j++) A[i][j] -= f * A[c][j]; }
+    }
+    return A.map(r => r.slice(n));
+  }
+
+  /* ---------------- Gyro heading transfer solver (toe, thrust, body, Ackermann) ----------------
+     Each placement: {surf, side:'L'|'R', dir:+1 (phone top to car front) | -1, t (s), yaw (deg), frame}
+     Model: yaw - 180*[dir<0] = Y_surf + F_frame + drift(t) + kappa*[ (R,fwd) or (L,back) ]
+     kappa is the kit's left/right assembly offset; a lap with the phone reversed cancels it. */
+  function solveTransfer(pl, opts = {}) {
+    if (!pl || pl.length < 2) return { ok: false, msg: 'Need at least two placements' };
+    const surfs = [], frames = [];
+    for (const p of pl) { if (!surfs.includes(p.surf)) surfs.push(p.surf); const f = p.frame || 0; if (!frames.includes(f)) frames.push(f); }
+    const a0 = pl[0].yaw - (pl[0].dir < 0 ? 180 : 0);
+    const obs = pl.map(p => { const y = p.yaw - (p.dir < 0 ? 180 : 0); return a0 + wrap180(y - a0); });
+    const term = pl.map(p => ((p.side === 'R' && p.dir > 0) || (p.side === 'L' && p.dir < 0)) ? 1 : 0);
+    const seen = new Set(), knots = [pl[0].t];
+    // a knot only where an identical (surface, phone direction) reading repeats: that closure pins the drift slope
+    pl.forEach((p, i) => { const key = (p.frame || 0) + '|' + p.surf + '|' + p.dir; if (i > 0 && seen.has(key) && p.t > knots[knots.length - 1]) knots.push(p.t); seen.add(key); });
+    const nSeg = opts.noDrift ? 0 : knots.length - 1;
+    const kappaFixed = opts.kappa != null;
+    let wantKappa = !kappaFixed && term.some(v => v === 1) && term.some(v => v === 0) && pl.some(p => p.dir < 0) && pl.some(p => p.dir > 0);
+    // A lap with the phone reversed follows a half turn of the phone; gyro scale error on that turn is a constant
+    // offset for all reversed readings, so it gets its own unknown (B) and never leaks into kappa.
+    const bothDirs = pl.some(p => p.dir < 0) && pl.some(p => p.dir > 0);
+    const build = (useK) => {
+      const cols = []; surfs.forEach(s => cols.push({ k: 'S', s })); frames.slice(1).forEach(f => cols.push({ k: 'F', f }));
+      if (bothDirs) cols.push({ k: 'B' });
+      for (let i = 0; i < nSeg; i++) cols.push({ k: 'D', i }); if (useK) cols.push({ k: 'K' });
+      const A = pl.map((p, j) => cols.map(c => {
+        if (c.k === 'S') return p.surf === c.s ? 1 : 0;
+        if (c.k === 'B') return p.dir < 0 ? 1 : 0;
+        if (c.k === 'F') return (p.frame || 0) === c.f ? 1 : 0;
+        if (c.k === 'D') { const lo = knots[c.i], hi = c.i === nSeg - 1 ? Infinity : knots[c.i + 1]; return Math.max(0, Math.min(p.t, hi) - lo); }
+        return term[j];
+      }));
+      const b = obs.map((y, j) => y - (kappaFixed ? opts.kappa * term[j] : 0));
+      return { cols, A, b };
+    };
+    let sys = build(wantKappa), sol = solveNormal(sys.A, sys.b);
+    if (!sol && wantKappa) { wantKappa = false; sys = build(false); sol = solveNormal(sys.A, sys.b); }
+    if (!sol) return { ok: false, msg: 'Not enough linked readings to solve. Close each lap by returning to the first wheel.' };
+    const { cols, A, b } = sys; const x = sol.x;
+    const fit = A.map(row => row.reduce((s, v, k) => s + v * x[k], 0));
+    const resid = b.map((v, j) => v - fit[j]);
+    const m = pl.length, n = cols.length, dof = m - n;
+    const ssr = resid.reduce((s, r) => s + r * r, 0);
+    const sigma = Math.max(opts.priorSigma || 0.012, dof > 0 ? Math.sqrt(ssr / dof) : 0);
+    const Y = {}, idx = {}; cols.forEach((c, k) => { if (c.k === 'S') { Y[c.s] = x[k]; idx[c.s] = k; } });
+    const kIdx = cols.findIndex(c => c.k === 'K');
+    // variance of a linear combination of surface yaws (coefficients sum to zero in every use)
+    const varOf = coef => { let v = 0; const ks = Object.keys(coef); for (const a of ks) for (const bb of ks) { const ia = idx[a], ib = idx[bb]; if (ia == null || ib == null) continue; v += coef[a] * coef[bb] * sol.cov[ia][ib]; } return v * sigma * sigma; };
+    return {
+      ok: true, Y, surfs, kappa: kappaFixed ? opts.kappa : (kIdx >= 0 ? x[kIdx] : 0), kappaSolved: kIdx >= 0,
+      kappaSigma: kIdx >= 0 ? Math.sqrt(sol.cov[kIdx][kIdx]) * sigma : null,
+      drift: cols.map((c, k) => c.k === 'D' ? x[k] : null).filter(v => v != null), driftModeled: nSeg > 0,
+      resid, rms: Math.sqrt(ssr / m), maxResid: Math.max(...resid.map(Math.abs)), dof, sigma, varOf,
+    };
+  }
+
+  // Derive toe numbers from a transfer solution. All angles in degrees.
+  function toeReport(sol) {
+    const Y = sol.Y, has = k => Y[k] != null, sd = c => Math.sqrt(Math.max(0, sol.varOf(c)));
+    const r = { frontTotal: null, rearTotal: null, ind: {}, ref: null, thrustAngle: null, steerOffset: null, sd: {} };
+    if (has('LF') && has('RF')) { r.frontTotal = Y.RF - Y.LF; r.sd.frontTotal = sd({ RF: 1, LF: -1 }); }
+    if (has('LR') && has('RR')) { r.rearTotal = Y.RR - Y.LR; r.sd.rearTotal = sd({ RR: 1, LR: -1 }); }
+    const thrust = has('LR') && has('RR') ? (Y.LR + Y.RR) / 2 : null;
+    const cl = has('BL') && has('BR') ? (Y.BL + Y.BR) / 2 : null;
+    r.ref = cl != null ? 'centerline' : (thrust != null ? 'thrust' : null);
+    const ref = cl != null ? cl : thrust; const refC = cl != null ? { BL: 0.5, BR: 0.5 } : { LR: 0.5, RR: 0.5 };
+    const comb = (a, b) => { const o = Object.assign({}, a); for (const k in b) o[k] = (o[k] || 0) + b[k]; return o; };
+    const neg = a => { const o = {}; for (const k in a) o[k] = -a[k]; return o; };
+    if (ref != null) {
+      if (has('LF')) { r.ind.LF = ref - Y.LF; r.sd.LF = sd(comb(refC, { LF: -1 })); }
+      if (has('RF')) { r.ind.RF = Y.RF - ref; r.sd.RF = sd(comb({ RF: 1 }, neg(refC))); }
+    }
+    if (cl != null) {
+      if (has('LR')) { r.ind.LR = cl - Y.LR; r.sd.LR = sd({ BL: 0.5, BR: 0.5, LR: -1 }); }
+      if (has('RR')) { r.ind.RR = Y.RR - cl; r.sd.RR = sd({ RR: 1, BL: -0.5, BR: -0.5 }); }
+      if (thrust != null) { r.thrustAngle = thrust - cl; r.sd.thrustAngle = sd({ LR: 0.5, RR: 0.5, BL: -0.5, BR: -0.5 }); }
+    }
+    if (thrust != null && has('LF') && has('RF')) {
+      r.vsThrust = { LF: thrust - Y.LF, RF: Y.RF - thrust };
+      r.steerOffset = (Y.LF + Y.RF) / 2 - thrust; // + = front wheels point left of the thrust line
+    }
+    return r;
+  }
+
+  /* ---------------- Camber, floor ---------------- */
+  // Phone back flat against an upright bar on the rim lips, screen facing out. A = phone upright, D = upside down.
+  const camberRaw = u => -asinD(u[2]);
+  function camberPair(uA, uD) { const a = camberRaw(uA), d = camberRaw(uD); return { camber: (a + d) / 2, offset: (a - d) / 2 }; }
+  // floor: phone flat on a bar lying on the floor, reading A then the phone turned 180 deg in place. Returns slope of direction A (deg, up positive).
+  const floorSlope = (uA, uB) => (elevY(uA) - elevY(uB)) / 2;
+  // Apply floor attitude to camber/caster/SAI measured against gravity.
+  function floorCorrect(side, axleRoll, sidePitch, vals) {
+    const r = axleRoll || 0, p = sidePitch || 0, o = Object.assign({}, vals);
+    if (o.camber != null) o.camber += side === 'L' ? r : -r;
+    if (o.caster != null) o.caster -= p;
+    if (o.sai != null) o.sai += side === 'L' ? -r : r;
+    return o;
+  }
+
+  /* ---------------- Steering sweep: caster & SAI ----------------
+     Phone strapped to the bar on the wheel (back against bar, upright). Stops at several steer angles.
+     stops: [{u (bias-corrected unit up, body), q (gyro attitude), straight: bool}] */
+  function tangentBasis(v) { const a = Math.abs(v[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; const t1 = V.unit(V.cross(v, a)); return [t1, V.cross(v, t1)]; }
+  function solveSweep(stops, opts = {}) {
+    const n = stops.length; if (n < 3) return { ok: false, msg: 'Need at least three steering positions (straight, left, right)' };
+    let ref = stops.findIndex(s => s.straight); if (ref < 0) ref = 0;
+    const useGyro = opts.useGyro !== false && stops.every(s => s.q);
+    const qr = stops[ref].q;
+    const rv = stops.map(s => useGyro ? Q.toRotVec(Q.mul(Q.conj(qr), s.q)) : null);
+    const uRef = stops[ref].u;
+    let k0;
+    if (useGyro) {
+      let big = 0; rv.forEach((r, i) => { if (V.len(r) > V.len(rv[big])) big = i; });
+      let s = [0, 0, 0]; const kb = V.unit(rv[big]); rv.forEach(r => { s = V.add(s, V.mul(r, V.dot(r, kb) >= 0 ? 1 : -1)); }); k0 = V.unit(s);
+    } else {
+      const m = V.mul(stops.reduce((a, s) => V.add(a, s.u), [0, 0, 0]), 1 / n);
+      // smallest-variance direction of the u cloud (power iteration on inverse is overkill: use cross of extremes)
+      let i1 = 0, i2 = 0, best = -1; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const d = V.angle(stops[i].u, stops[j].u); if (d > best) { best = d; i1 = i; i2 = j; } }
+      let i3 = 0, b3 = -1; for (let i = 0; i < n; i++) { const d = Math.min(V.angle(stops[i].u, stops[i1].u), V.angle(stops[i].u, stops[i2].u)); if (d > b3) { b3 = d; i3 = i; } }
+      k0 = V.unit(V.cross(V.sub(stops[i2].u, stops[i1].u), V.sub(stops[i3].u, stops[i1].u)));
+      if (!isFinite(k0[0])) return { ok: false, msg: 'Steering positions too close together' };
+      void m;
+    }
+    if (V.dot(k0, uRef) < 0) k0 = V.mul(k0, -1);
+    const [kt1, kt2] = tangentBasis(k0), [ut1, ut2] = tangentBasis(uRef);
+    const kOf = p => V.unit(V.add(k0, V.add(V.mul(kt1, p[0]), V.mul(kt2, p[1]))));
+    const uOf = p => V.unit(V.add(uRef, V.add(V.mul(ut1, p[2]), V.mul(ut2, p[3]))));
+    const others = stops.map((s, i) => i).filter(i => i !== ref);
+    const dInit = others.map(i => {
+      if (useGyro) return V.dot(rv[i], k0);
+      const a = V.unit(V.sub(uRef, V.mul(k0, V.dot(uRef, k0)))), b = V.unit(V.sub(stops[i].u, V.mul(k0, V.dot(stops[i].u, k0))));
+      return -Math.atan2(V.dot(V.cross(a, b), k0), V.dot(a, b));
+    });
+    const sU = (opts.sigmaU || 0.012) * D2R;
+    // With gyro steer angles the fit runs on full (bias-corrected) acceleration vectors and also solves a constant
+    // offset e (perpendicular to the axis). The known rotation angles separate the rotating gravity from any
+    // residual accelerometer offset, so caster/SAI do not depend on the accelerometer bias calibration.
+    const raw = useGyro && stops.every(s => s.a);
+    const gRef0 = raw ? stops[ref].a : uRef, gMag = raw ? V.len(stops[ref].a) : 1;
+    const NB = 4; // params before the per-stop angles: k(2) + u(2)
+    const nE = raw ? 3 : 0; // raw: g magnitude scale + e(2)
+    const resFn = p => {
+      const k = kOf(p), u = uOf(p), out = [];
+      const g = raw ? V.mul(u, gMag * (1 + p[NB])) : u; const e = raw ? V.add(V.mul(kt1, p[NB + 1]), V.mul(kt2, p[NB + 2])) : [0, 0, 0];
+      stops.forEach((s, i) => { const d = i === ref ? 0 : p[NB + nE + others.indexOf(i)]; const pr = V.add(Q.rot(Q.axisAngle(k, -d), g), e); const ev = V.sub(pr, raw ? s.a : s.u); const sc = raw ? 1 / (sU * gMag) : 1 / sU; out.push(ev[0] * sc, ev[1] * sc, ev[2] * sc); });
+      if (useGyro) others.forEach((i, j) => { const dg = V.dot(rv[i], k); const sg = 0.005 * Math.abs(dg) + 0.03 * D2R; out.push((p[NB + nE + j] - dg) / sg); });
+      return out;
+    };
+    void gRef0;
+    let p = [0, 0, 0, 0, ...(raw ? [0, 0, 0] : []), ...dInit], lam = 1e-3, r = resFn(p), cost = r.reduce((s, v) => s + v * v, 0);
+    for (let it = 0; it < 60; it++) {
+      const J = r.map(() => new Array(p.length).fill(0));
+      for (let j = 0; j < p.length; j++) { const h = 1e-7, pp = p.slice(); pp[j] += h; const r2 = resFn(pp); for (let i = 0; i < r.length; i++) J[i][j] = (r2[i] - r[i]) / h; }
+      const N = p.map((_, a) => p.map((__, b) => J.reduce((s, row) => s + row[a] * row[b], 0)));
+      const g = p.map((_, a) => J.reduce((s, row, i) => s + row[a] * r[i], 0));
+      let improved = false;
+      for (let tries = 0; tries < 8; tries++) {
+        const Nd = N.map((row, a) => row.map((v, b) => v + (a === b ? lam * (N[a][a] || 1) : 0)));
+        const inv = invert(Nd); if (!inv) { lam *= 10; continue; }
+        const step = inv.map(row => -row.reduce((s, v, k) => s + v * g[k], 0));
+        const pn = p.map((v, i) => v + step[i]); const rn = resFn(pn); const cn = rn.reduce((s, v) => s + v * v, 0);
+        if (cn < cost) { p = pn; r = rn; const dc = cost - cn; cost = cn; lam = Math.max(lam / 3, 1e-9); improved = true; if (dc < 1e-10 * (1 + cost)) it = 999; break; }
+        lam *= 10;
+      }
+      if (!improved) break;
+    }
+    const k = kOf(p), u = uOf(p), dOf = i => i === ref ? 0 : p[NB + nE + others.indexOf(i)];
+    const deltas = stops.map((s, i) => dOf(i) * R2D);
+    const g = raw ? V.mul(u, gMag * (1 + p[NB])) : u, e = raw ? V.add(V.mul(kt1, p[NB + 1]), V.mul(kt2, p[NB + 2])) : [0, 0, 0];
+    const angRes = stops.map((s, i) => V.angle(V.add(Q.rot(Q.axisAngle(k, -dOf(i)), g), e), raw ? s.a : s.u) * R2D);
+    const span = Math.max(...deltas) - Math.min(...deltas);
+    return { ok: true, k, u, ref, deltas, rms: Math.sqrt(angRes.reduce((s, v) => s + v * v, 0) / n), span, usedGyro: useGyro, offset: raw ? Math.atan(V.len(e) / gMag) * R2D : null };
+  }
+  // Express the fitted steering axis in the car frame at the straight stop.
+  // side 'L'|'R'; toe (deg, toe-in) of that wheel if known; phone z = outward wheel normal.
+  function sweepAngles(sol, side, toe, nrmBody) {
+    const Z = sol.u, nrm = nrmBody || [0, 0, 1];
+    let X = V.unit(side === 'L' ? V.cross(nrm, Z) : V.cross(Z, nrm));
+    if (toe) X = Q.rot(Q.axisAngle(Z, (side === 'L' ? 1 : -1) * toe * D2R), X);
+    const Y = V.cross(Z, X); const k = sol.k;
+    const kx = V.dot(k, X), ky = V.dot(k, Y), kz = V.dot(k, Z);
+    return { caster: Math.atan2(-kx, kz) * R2D, sai: Math.atan2(side === 'L' ? -ky : ky, kz) * R2D, camberApprox: -asinD(V.dot(nrm, Z)) };
+  }
+
+  /* ---------------- Phone gauge (cradle with rim-lip feet on both long edges) ----------------
+     The feet sit on the lip, so the phone's x axis is the wheel's normal. Upright or upside down, the phone x
+     axis points to the car's right on both sides of the car (left wheel: inboard, right wheel: outboard).
+     A = upright at the rear of the rim, D = upside down at the front: the average cancels the gauge offset. */
+  // B = upright at the front, E = upside down at the rear: the phone x axis then points to the car's left, so
+  // those readings flip sign. The mean of A+D (x right) and B+E (x left) also cancels the accelerometer's x offset.
+  const camberRawGauge = (u, side, xLeft) => (side === 'L' ? 1 : -1) * (xLeft ? -1 : 1) * asinD(u[0]);
+  function camberPairGauge(uA, uD, side) { const a = camberRawGauge(uA, side), d = camberRawGauge(uD, side); return { camber: (a + d) / 2, offset: (a - d) / 2 }; }
+  function camberQuadGauge(uA, uD, uB, uE, side) { const a = camberRawGauge(uA, side), d = camberRawGauge(uD, side), b = camberRawGauge(uB, side, true), e = camberRawGauge(uE, side, true); return { camber: (a + d + b + e) / 4, bias: (side === 'L' ? 1 : -1) * (a + d - b - e) / 4, offset: (a - d) / 2 }; }
+  // the accelerometer x offset (bias, deg) adds to A/D camber on the left and subtracts on the right
+  const gaugeBiasFor = (side, bias) => (side === 'L' ? 1 : -1) * (bias || 0);
+  // Caster and SAI from camber read with the wheel straight and at two steering positions, plus the measured
+  // heading change of the wheel at each (gyro transfer against a fixed reference). Exact 3D model: the outward
+  // wheel normal turns about the steering axis; camber is against gravity, heading in the horizontal plane.
+  // o: { side, toe (deg, toe-in), cam0, stops: [{ cam, head (deg, + = toward the car's left) }] }
+  function casterFromStops(o) {
+    const s = o.side === 'L' ? 1 : -1, Z = [0, 0, 1];
+    const t = (o.toe || 0) * D2R, f = [Math.cos(t), -s * Math.sin(t), 0];
+    const nh = s > 0 ? V.cross(Z, f) : V.cross(f, Z);
+    const headOf = n => { const h = s > 0 ? V.cross(n, Z) : V.cross(Z, n); return Math.atan2(h[1], h[0]) * R2D; };
+    const at = (Cd, Kd, g0, d) => {
+      const gr = g0 * D2R; const n0 = V.sub(V.mul(nh, Math.cos(gr)), V.mul(Z, Math.sin(gr)));
+      const k = V.unit([-Math.tan(Cd * D2R), -s * Math.tan(Kd * D2R), 1]); const n = Q.rot(Q.axisAngle(k, d * D2R), n0);
+      return { cam: -asinD(n[2]), head: wrap180(headOf(n) - headOf(n0)) };
+    };
+    const sc = o.sigmaCam || 0.012, sh = o.sigmaHead || 0.04, st = o.stops || [];
+    if (st.length < 2) return { ok: false, msg: 'Need the wheel turned both ways' };
+    const resFn = p => { const out = [(p[2] - o.cam0) / sc]; st.forEach((x, i) => { const m = at(p[0], p[1], p[2], p[3 + i]); out.push((m.cam - x.cam) / sc, wrap180(m.head - x.head) / sh); }); return out; };
+    let best = null;
+    for (const start of [[6, 12], [3, 8], [9, 16]]) {
+      let p = [start[0], start[1], o.cam0, ...st.map(x => x.head)], r = resFn(p), cost = r.reduce((a, v) => a + v * v, 0), lam = 1e-3, J = null;
+      for (let it = 0; it < 80; it++) {
+        J = r.map(() => new Array(p.length).fill(0));
+        for (let j = 0; j < p.length; j++) { const pp = p.slice(); pp[j] += 1e-6; const r2 = resFn(pp); for (let i = 0; i < r.length; i++) J[i][j] = (r2[i] - r[i]) / 1e-6; }
+        const N = p.map((_, a) => p.map((__, b) => J.reduce((acc, row) => acc + row[a] * row[b], 0)));
+        const gv = p.map((_, a) => J.reduce((acc, row, i) => acc + row[a] * r[i], 0));
+        let improved = false;
+        for (let tries = 0; tries < 10; tries++) {
+          const inv = invert(N.map((row, a) => row.map((v, b) => v + (a === b ? lam * (N[a][a] || 1) : 0)))); if (!inv) { lam *= 10; continue; }
+          const pn = p.map((v, i) => v - inv[i].reduce((acc, x, k) => acc + x * gv[k], 0)); const rn = resFn(pn), cn = rn.reduce((a, v) => a + v * v, 0);
+          if (cn < cost) { const dc = cost - cn; p = pn; r = rn; cost = cn; lam = Math.max(lam / 4, 1e-10); improved = true; if (dc < 1e-14) it = 999; break; }
+          lam *= 10;
+        }
+        if (!improved) break;
+      }
+      if (!best || cost < best.cost) best = { p, cost, J };
+      if (best.cost < 1e-8) break;
+    }
+    const { p, J } = best; const N = p.map((_, a) => p.map((__, b) => J.reduce((acc, row) => acc + row[a] * row[b], 0))); const cov = invert(N);
+    const sd = i => cov && cov[i][i] > 0 ? Math.sqrt(cov[i][i]) : null;
+    return { ok: isFinite(p[0]) && isFinite(p[1]) && Math.abs(p[0]) < 25 && Math.abs(p[1]) < 30, caster: p[0], sai: p[1], camber: p[2], deltas: p.slice(3), rms: Math.sqrt(best.cost / Math.max(1, J.length)) * sc, sdCaster: sd(0), sdSai: sd(1), msg: 'Steering axis fit failed: repeat with the wheel turned further each way' };
+  }
+
+  /* ---------------- Manual (digital gauge) caster/SAI ----------------
+     Exact 3D solve from camber readings with the wheel turned delta toward its own side (inside) and away (outside).
+     Optional: fore-aft gauge readings (front end up positive) for SAI. */
+  function manualSweep(o) {
+    const side = o.side, s = side === 'L' ? 1 : -1, d = o.delta * D2R;
+    const model = (C, K, g0, p0) => {
+      const tC = Math.tan(C * D2R), tK = Math.tan(K * D2R); const k = V.unit([-tC, -s * tK, 1]);
+      const f0 = Q.rot(Q.axisAngle([1, 0, 0], 0), [1, 0, 0]);
+      const nh = side === 'L' ? [0, 1, 0] : [0, -1, 0]; const gr = g0 * D2R;
+      let n = V.add(V.mul(nh, Math.cos(gr)), V.mul([0, 0, 1], -Math.sin(gr))); let f = f0;
+      const pr = (p0 || 0) * D2R; f = V.unit(V.add(V.mul(f, Math.cos(pr)), V.mul([0, 0, 1], Math.sin(pr))));
+      const at = ang => { const q = Q.axisAngle(k, ang); return { cam: -asinD(Q.rot(q, n)[2]), pit: asinD(Q.rot(q, f)[2]) }; };
+      const inside = at(s * d), outside = at(-s * d); return { inside, outside };
+    };
+    const hasP = o.pitchIn != null && o.pitchOut != null;
+    let C = 6, K = o.saiGuess != null ? o.saiGuess : 13, g0 = (o.camIn + o.camOut) / 2, p0 = 0;
+    for (let it = 0; it < 30; it++) {
+      const f = (C_, K_, g_, p_) => { const m = model(C_, K_, g_, p_); const r = [m.inside.cam - o.camIn, m.outside.cam - o.camOut]; if (hasP) r.push(m.inside.pit - o.pitchIn, m.outside.pit - o.pitchOut); return r; };
+      const vars = hasP ? [C, K, g0, p0] : [C, g0]; const pack = v => hasP ? v : [v[0], K, v[1], 0];
+      const r0 = f(...pack(vars)); const J = r0.map(() => vars.map(() => 0));
+      vars.forEach((_, j) => { const vv = vars.slice(); vv[j] += 1e-5; const r1 = f(...pack(vv)); r0.forEach((x, i) => { J[i][j] = (r1[i] - x) / 1e-5; }); });
+      const sol = solveNormal(J, r0.map(x => -x)); if (!sol) break;
+      const nv = vars.map((v, i) => v + sol.x[i]); if (hasP) { [C, K, g0, p0] = nv; } else { [C, g0] = nv; }
+      if (Math.max(...sol.x.map(Math.abs)) < 1e-9) break;
+    }
+    return { caster: C, sai: hasP ? K : null, camber: g0, saiAssumed: hasP ? null : K };
+  }
+
+  /* ---------------- Steering geometry (toe-out on turns) ---------------- */
+  function ackermann(inner, outer, wheelbase, track) {
+    const ideal = Math.atan(1 / (1 / Math.tan(inner * D2R) + track / wheelbase)) * R2D;
+    return { inner, outer, toot: inner - outer, idealOuter: ideal, pct: (inner - outer) / (inner - ideal) * 100 };
+  }
+
+  /* ---------------- Formatting ---------------- */
+  const fmt = {
+    deg: (x, d = 2) => { if (x == null || !isFinite(x)) return '—'; const s = x.toFixed(d); if (parseFloat(s) === 0) return (0).toFixed(d) + '°'; return (x > 0 ? '+' : '') + s.replace('-', '−') + '°'; },
+    dm: x => { if (x == null || !isFinite(x)) return '—'; const s = x < 0 ? '−' : '+'; let a = Math.abs(x), dd = Math.floor(a), mm = Math.round((a - dd) * 60); if (mm === 60) { dd++; mm = 0; } return s + dd + '°' + String(mm).padStart(2, '0') + '′'; },
+    len: (deg, diaMm, unit) => { if (deg == null || !isFinite(deg)) return '—'; const mm = diaMm * Math.tan(deg * D2R); return unit === 'in' ? (mm / 25.4).toFixed(3).replace('-', '−') + '"' : mm.toFixed(1).replace('-', '−') + ' mm'; },
+  };
+
+  const AlignCore = { D2R, R2D, G0, V, Q, wrap180, clamp, asinD, Fusion, Capturer, summarize, windowOf, stats, gyroCheck, calibrationFrom, placementYaw, planeYaw, floorNormal, elevY, solveTransfer, toeReport, camberRaw, camberPair, camberRawGauge, camberPairGauge, camberQuadGauge, gaugeBiasFor, casterFromStops, floorSlope, floorCorrect, solveSweep, sweepAngles, manualSweep, ackermann, fmt, solveNormal, invert };
+  if (typeof module !== 'undefined' && module.exports) module.exports = AlignCore;
+  root.AlignCore = AlignCore;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+;
+/* AlignSim: a virtual car, alignment kit and phone, producing raw DeviceMotion samples.
+   Used by the in-app practice mode and by the validation tests. */
+(function (root) {
+  'use strict';
+  const C = root.AlignCore || (typeof require !== 'undefined' ? require('./core.js') : null);
+  const { V, Q, D2R, R2D } = C;
+  const G = 9.80665;
+
+  function rng(seed) { let s = (seed >>> 0) % 2147483647; if (s <= 0) s += 2147483646; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+  const gauss = r => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+  const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10);
+  const slerp = (a, b, t) => { let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; if (d < 0) { b = b.map(v => -v); d = -d; } if (d > 0.9995) return Q.norm(a.map((v, i) => v + t * (b[i] - v))); const th = Math.acos(d), s = Math.sin(th); return a.map((v, i) => (Math.sin((1 - t) * th) * v + Math.sin(t * th) * b[i]) / s); };
+  const rotAbout = (v, ax, deg) => Q.rot(Q.axisAngle(ax, deg * D2R), v);
+
+  class SimCar {
+    constructor(r, o = {}) {
+      const g = s => gauss(r) * s;
+      this.truth = o.truth || {
+        LF: { toe: 0.05 + g(0.12), camber: -2.6 + g(0.35), caster: 6.6 + g(0.5), sai: 13.2 + g(0.5) },
+        RF: { toe: 0.05 + g(0.12), camber: -2.6 + g(0.35), caster: 6.6 + g(0.5), sai: 13.2 + g(0.5) },
+        LR: { toe: 0.08 + g(0.1), camber: -1.8 + g(0.3) },
+        RR: { toe: 0.08 + g(0.1), camber: -1.8 + g(0.3) },
+      };
+      this.yaw0 = o.yaw0 != null ? o.yaw0 : r() * 360;
+      this.pitch = o.pitch != null ? o.pitch : g(0.35); // nose up +
+      this.roll = o.roll != null ? o.roll : g(0.3);    // right side down +
+      this.bodyYaw = o.bodyYaw != null ? o.bodyYaw : 1 + g(1.5); // symmetric body reference surfaces
+      this.bodyTilt = o.bodyTilt != null ? o.bodyTilt : -10 + g(4); // rocker face tilt (top inward negative)
+      this.wb = 2475; this.track = 1465; this.ack = o.ack != null ? o.ack : 0.55 + g(0.1);
+      // car -> world: yaw, then pitch (nose-up = rotation about +Y by -pitch), then roll (about +X)
+      this.Rc = Q.mul(Q.mul(Q.axisAngle([0, 0, 1], this.yaw0 * D2R), Q.axisAngle([0, 1, 0], -this.pitch * D2R)), Q.axisAngle([1, 0, 0], this.roll * D2R));
+      this.rackFn = () => 0;
+    }
+    rack(t) { return this.rackFn(t); }
+    wheelAngles(rack) { // rack = left wheel angle in a left turn; inner wheel gets |rack|
+      const outer = x => { const ideal = Math.atan(1 / (1 / Math.tan(x * D2R) + this.track / this.wb)) * R2D; return x - this.ack * (x - ideal); };
+      if (Math.abs(rack) < 1e-9) return { L: 0, R: 0 };
+      return rack > 0 ? { L: rack, R: outer(rack) } : { L: -outer(-rack), R: rack };
+    }
+    w(v) { return Q.rot(this.Rc, v); }
+    // surface frame in world: f (forward line), u (in-plane up), n (outward normal)
+    surface(name, t) {
+      const side = name[0] === 'L' || name === 'BL' ? 'L' : 'R'; const s = side === 'L' ? 1 : -1;
+      if (name === 'BL' || name === 'BR') {
+        const a = this.bodyYaw * D2R; const f = [Math.cos(a), s * Math.sin(a), 0];
+        const nh = side === 'L' ? V.cross([0, 0, 1], f) : V.cross(f, [0, 0, 1]); const gm = this.bodyTilt * D2R;
+        const u = V.add(V.mul([0, 0, 1], Math.cos(gm)), V.mul(nh, Math.sin(gm))), n = V.sub(V.mul(nh, Math.cos(gm)), V.mul([0, 0, 1], Math.sin(gm)));
+        return { side, f: this.w(f), u: this.w(u), n: this.w(n) };
+      }
+      const tr = this.truth[name]; const tt = tr.toe * D2R, gm = tr.camber * D2R;
+      const f = [Math.cos(tt), -s * Math.sin(tt), 0];
+      const nh = side === 'L' ? V.cross([0, 0, 1], f) : V.cross(f, [0, 0, 1]);
+      let u = V.add(V.mul([0, 0, 1], Math.cos(gm)), V.mul(nh, Math.sin(gm))), n = V.sub(V.mul(nh, Math.cos(gm)), V.mul([0, 0, 1], Math.sin(gm))), ff = f;
+      if (name[1] === 'F') {
+        const d = this.wheelAngles(this.rack(t || 0))[side];
+        const k = this.axis(name);
+        const q = Q.axisAngle(k, d * D2R); ff = Q.rot(q, ff); u = Q.rot(q, u); n = Q.rot(q, n);
+      }
+      return { side, f: this.w(ff), u: this.w(u), n: this.w(n) };
+    }
+    axis(name) { const tr = this.truth[name], s = name[0] === 'L' ? 1 : -1; return V.unit([-Math.tan(tr.caster * D2R), -s * Math.tan(tr.sai * D2R), 1]); }
+    floorNormal() { return this.w([0, 0, 1]); }
+  }
+
+  class SimRig {
+    constructor(seed, o = {}) {
+      const r = this.r = rng(seed || 1); const g = s => gauss(r) * s;
+      this.car = new SimCar(r, o.car || {});
+      this.platform = o.platform || 'ios';
+      this.kit = Object.assign({ wedge: g(0.3), Lerr: g(0.8), edgeErr: g(0.25), bump: o.flatCase ? g(0.05) : 1.2 + g(0.4) }, o.kit || {});
+      const E = s => [[1 + g(s), g(s / 2), g(s / 2)], [g(s / 2), 1 + g(s), g(s / 2)], [g(s / 2), g(s / 2), 1 + g(s)]];
+      this.sens = Object.assign({
+        aM: E(0.008), aBias: [g(0.05), g(0.05), g(0.07)], aNoise: 0.012,
+        gM: E(0.004), gBias: [g(0.0003), g(0.0003), g(0.0003)], gWalk: 6e-7, gNoise: 0.0007,
+        rate: 60, jitter: 1.5, unitRad: false, gyro: true,
+      }, o.sens || {});
+      // printed phone gauge: pad-face errors per side of feet (deg about gauge z and y), phone seat in the cradle,
+      // and per-placement contact noise (roll about the chord, heading), user's level / plumb error
+      this.gauge = Object.assign({ aP: g(0.05), aM: g(0.05), bP: g(0.4), bM: g(0.4), phi: [g(0.15), g(0.15), g(0.1)], psi: 0.15, contact: 0.006, level: 0.3, plumb: 0.35 }, o.gauge || {});
+      this.earth = V.mul([Math.cos(28.5 * D2R), 0, Math.sin(28.5 * D2R)], 7.2921e-5);
+      this.tableN = V.unit([g(0.008), g(0.008), 1]); this.tableYaw = r() * 360;
+      this.t = 0; this.lastQ = null; this.carryAcc = 0;
+      this.segs = []; this.holdFn = this.poseFn({ kind: 'table', face: 'up' });
+      this.gb = this.sens.gBias.slice();
+      this.events = [];
+    }
+    /* ---- poses: return function(t) -> body->world quaternion ---- */
+    poseFn(spec) {
+      const r = this.r, g = s => gauss(r) * s, car = this.car, kit = this.kit;
+      const seat = [g(0.02), g(0.02), g(0.006)]; // placement repeatability (deg) about body x,y,z
+      const applySeat = q => Q.mul(Q.mul(Q.mul(q, Q.axisAngle([1, 0, 0], seat[0] * D2R)), Q.axisAngle([0, 1, 0], seat[1] * D2R)), Q.axisAngle([0, 0, 1], seat[2] * D2R));
+      if (spec.kind === 'table') {
+        const n = this.tableN, a = (this.tableYaw + (spec.turned ? 180 : 0) + g(2)) * D2R;
+        let y = V.unit(V.sub([Math.cos(a), Math.sin(a), 0], V.mul(n, V.dot([Math.cos(a), Math.sin(a), 0], n))));
+        let z = spec.face === 'up' ? n : V.mul(n, -1); const x = V.cross(y, z);
+        let q = Q.fromAxes(x, y, z); if (spec.face === 'up') q = Q.mul(q, Q.axisAngle([1, 0, 0], kit.bump * D2R));
+        q = applySeat(q); return () => q;
+      }
+      if (spec.kind === 'stand') { // leaning back against a wall on one edge
+        const lam = (8 + r() * 14) * D2R, a = r() * 2 * Math.PI, w = [Math.cos(a), Math.sin(a), 0];
+        const z = V.add(V.mul(w, Math.cos(lam)), [0, 0, Math.sin(lam)]), up = V.sub(V.mul([0, 0, 1], Math.cos(lam)), V.mul(w, Math.sin(lam)));
+        let x, y;
+        if (spec.axis === 'yu' || spec.axis === 'yd') { y = spec.axis === 'yu' ? up : V.mul(up, -1); x = V.cross(y, z); }
+        else { x = spec.axis === 'xl' ? up : V.mul(up, -1); y = V.cross(z, x); }
+        const q = applySeat(Q.fromAxes(x, y, z)); return () => q;
+      }
+      if (spec.kind === 'gtoe' || spec.kind === 'gcam') return this.gaugePose(spec);
+      if (spec.kind === 'floor') {
+        // a 250 mm gauge samples less floor than a long bar: more local unevenness, but its back is flat (no camera bump)
+        const n = car.floorNormal(); const ls = spec.gauge ? 0.03 : 0.015; const local = [g(ls), g(ls)];
+        const lat = spec.axis === 'front' || spec.axis === 'rear';
+        let dir = lat ? car.w([0, -1, 0]) : car.w([1, 0, 0]); if (spec.dir < 0) dir = V.mul(dir, -1);
+        const nn = V.unit(V.add(n, V.add(V.mul(car.w([1, 0, 0]), local[0] * D2R), V.mul(car.w([0, 1, 0]), local[1] * D2R))));
+        const key = spec.axis; this._floorLocal = this._floorLocal || {}; if (!this._floorLocal[key]) this._floorLocal[key] = nn; const N = this._floorLocal[key];
+        const y = V.unit(V.sub(dir, V.mul(N, V.dot(dir, N)))), z = N, x = V.cross(y, z);
+        let q = Q.mul(Q.fromAxes(x, y, z), Q.axisAngle([1, 0, 0], (spec.gauge ? this.gauge.phi[0] : kit.bump) * D2R)); q = applySeat(q); return () => q;
+      }
+      if (spec.kind === 'toe') {
+        const e = Math.max(-0.5, Math.min(0.5, g(0.3)));
+        return t => {
+          const S = car.surface(spec.surf, t); const side = S.side;
+          // the user levels the bar against gravity (the app shows its slope), to within e
+          const psi = e * D2R - Math.asin(Math.max(-1, Math.min(1, S.f[2])));
+          const d = V.unit(V.add(V.mul(S.f, Math.cos(psi)), V.mul(S.u, Math.sin(psi))));
+          const e1 = side === 'L' ? d : V.mul(d, -1), e2 = S.n, e3 = V.cross(e1, e2);
+          const c1 = rotAbout(e1, e3, kit.wedge), s = rotAbout(e3, c1, kit.Lerr);
+          const z = spec.faceDown ? V.mul(s, -1) : s;
+          const sgn = side === 'L' ? spec.dir : -spec.dir; const y = V.unit(V.sub(V.mul(c1, sgn), V.mul(z, V.dot(V.mul(c1, sgn), z))));
+          const x = V.cross(y, z);
+          let q = Q.fromAxes(x, y, z);
+          const right = V.dot(x, V.mul(e2, -1)) > 0; q = Q.mul(q, Q.axisAngle([0, 0, 1], (right ? 1 : -1) * kit.edgeErr / 2 * D2R));
+          if (!spec.faceDown) q = Q.mul(q, Q.axisAngle([1, 0, 0], kit.bump * 0.1 * D2R));
+          return applySeat(q);
+        };
+      }
+      if (spec.kind === 'strapFlat') { // carrier clamped flat on a bar bungeed level across the rim: rigid with the wheel from strapping on
+        const toeFn = this.poseFn({ kind: 'toe', surf: spec.surf, dir: 1 }); let local = null;
+        return t => { const S = car.surface(spec.surf, t); const W = Q.fromAxes(S.f, S.u, V.cross(S.f, S.u)); if (!local) local = Q.mul(Q.conj(W), toeFn(t)); return Q.mul(W, local); };
+      }
+      if (spec.kind === 'camber' || spec.kind === 'strap') {
+        const inplane = g(2), bow = g(0.01);
+        let local = null;
+        const build = t => {
+          const S = car.surface(spec.surf, t);
+          const e1 = rotAbout(S.u, S.n, inplane), e2 = rotAbout(S.n, V.cross(e1, S.n), bow);
+          const z = e2, y0 = spec.ori === 'D' ? V.mul(e1, -1) : e1; const y = V.unit(V.sub(y0, V.mul(z, V.dot(y0, z)))), x = V.cross(y, z);
+          let q = Q.fromAxes(x, y, z); q = Q.mul(q, Q.axisAngle([1, 0, 0], kit.bump * D2R)); return { q, S };
+        };
+        if (spec.kind === 'camber') { return t => applySeat(build(t).q); }
+        // strapped: fixed relative to the knuckle from the moment of strapping
+        return t => {
+          const S = car.surface(spec.surf, t);
+          const W = Q.fromAxes(S.f, S.u, V.cross(S.f, S.u)); // right-handed frame fixed to the wheel
+          if (!local) { const b = build(t); local = Q.mul(Q.conj(W), applySeat(b.q)); }
+          return Q.mul(W, local);
+        };
+      }
+      throw new Error('unknown pose ' + spec.kind);
+    }
+    /* Phone gauge on the rim lip (or a body surface). The feet facing the surface set the gauge's x axis to the
+       surface normal (plus that pair's pad error); the user turns it in the surface plane until the phone reads
+       level (toe: top chord, phone flat) or plumb (camber: A upright at the rear, D upside down at the front). */
+    gaugePose(spec) {
+      const r = this.r, g = s => gauss(r) * s, car = this.car, G = this.gauge;
+      const psi = g(G.psi), cn = g(G.contact);
+      const clampD = (x, m) => Math.max(-m, Math.min(m, x));
+      const target = spec.kind === 'gtoe' ? clampD(g(G.level), 0.5) : clampD(g(G.plumb), 0.8);
+      const phiQ = Q.mul(Q.mul(Q.axisAngle([1, 0, 0], G.phi[0] * D2R), Q.axisAngle([0, 1, 0], G.phi[1] * D2R)), Q.axisAngle([0, 0, 1], G.phi[2] * D2R));
+      const build = (S, rot) => {
+        let gy, gz;
+        if (spec.kind === 'gtoe') { gy = V.mul(S.f, spec.dir < 0 ? -1 : 1); gz = S.u; }
+        // camber poses, back of the gauge toward the hub: A upright at the rear, D upside down at the front,
+        // B upright at the front, E upside down at the rear
+        else if (spec.ori === 'D') { gy = V.mul(S.u, -1); gz = S.f; } else if (spec.ori === 'B') { gy = S.u; gz = S.f; }
+        else if (spec.ori === 'E') { gy = V.mul(S.u, -1); gz = V.mul(S.f, -1); } else { gy = S.u; gz = V.mul(S.f, -1); }
+        const qr = Q.axisAngle(S.n, rot * D2R); gy = Q.rot(qr, gy); gz = Q.rot(qr, gz);
+        const y = V.unit(gy), z = V.unit(V.sub(gz, V.mul(y, V.dot(gz, y)))), x = V.cross(y, z);
+        const plus = V.dot(x, S.n) < 0; // +x feet face the surface
+        const Rp = Q.mul(Q.axisAngle([0, 0, 1], (plus ? G.aP : G.aM) * D2R), Q.axisAngle([0, 1, 0], (plus ? G.bP : G.bM) * D2R));
+        let q = Q.fromAxes(x, y, z);
+        q = Q.mul(q, Q.axisAngle([0, 1, 0], psi * D2R)); q = Q.mul(q, Q.axisAngle([0, 0, 1], cn * D2R));
+        q = Q.mul(q, Q.conj(Rp)); return Q.mul(q, phiQ);
+      };
+      const meas = q => spec.kind === 'gtoe' ? C.asinD(Q.rot(q, [0, 1, 0])[2]) : C.asinD(Q.rot(q, [0, 0, 1])[2]);
+      return t => {
+        const S = car.surface(spec.surf, t);
+        // the user turns the gauge in the surface plane until the phone reads the target level/plumb (secant steps)
+        let a = 0, m0 = meas(build(S, 0)) - target, b = 0.5, m1 = meas(build(S, b)) - target;
+        for (let i = 0; i < 6 && Math.abs(m1) > 1e-9; i++) { const d = (m1 - m0) / (b - a); if (Math.abs(d) < 1e-9) break; const c = b - m1 / d; a = b; m0 = m1; b = c; m1 = meas(build(S, b)) - target; }
+        return build(S, b);
+      };
+    }
+    /* ---- actions ---- */
+    endT() { return this.segs.length ? this.segs[this.segs.length - 1].t1 : this.t; }
+    qAt(t) {
+      for (const s of this.segs) if (t >= s.t0 && t < s.t1) return s.fn(t);
+      return this.holdFn(t);
+    }
+    place(spec, ms) {
+      const r = this.r; const t0 = Math.max(this.t, this.endT()); const dur = ms || (2500 + r() * 2500);
+      const from = this.qAt(t0), toFn = this.poseFn(spec);
+      const lift = Q.mul(Q.axisAngle(V.unit([gauss(r), gauss(r), 0.3 * gauss(r)]), (12 + r() * 20) * D2R), from);
+      const fromFixed = from;
+      this.segs.push({ t0, t1: t0 + dur, carry: true, fn: t => { const x = (t - t0) / dur, to = toFn(t); return x < 0.45 ? slerp(fromFixed, lift, smooth(x / 0.45)) : slerp(lift, to, smooth((x - 0.45) / 0.55)); } });
+      this.holdFn = toFn; return t0 + dur;
+    }
+    tumble(ms) {
+      const r = this.r, t0 = Math.max(this.t, this.endT()), dur = ms || 4000; const from = this.qAt(t0); const way = [from];
+      for (let i = 0; i < 4; i++) way.push(Q.mul(Q.axisAngle([gauss(r), gauss(r), gauss(r)], (50 + r() * 60) * D2R), way[way.length - 1]));
+      way.push(from); const n = way.length - 1;
+      this.segs.push({ t0, t1: t0 + dur, carry: true, fn: t => { const x = (t - t0) / dur * n, i = Math.min(n - 1, Math.floor(x)); return slerp(way[i], way[i + 1], smooth(x - i)); } });
+      return t0 + dur;
+    }
+    spin(ms) { // one full turn about the vertical, starting and ending at the current pose
+      const t0 = Math.max(this.t, this.endT()), dur = ms || 4000; const from = this.qAt(t0);
+      this.segs.push({ t0, t1: t0 + dur, carry: true, fn: t => Q.mul(Q.axisAngle([0, 0, 1], 2 * Math.PI * smooth((t - t0) / dur)), from) });
+      return t0 + dur;
+    }
+    steer(rack, ms) {
+      const t0 = Math.max(this.t, this.endT()), dur = ms || 4000, car = this.car; const prev = car.rackFn, from = prev(t0);
+      car.rackFn = t => t <= t0 ? prev(t) : t >= t0 + dur ? rack : from + (rack - from) * smooth((t - t0) / dur);
+      const hf = this.holdFn; this.segs.push({ t0, t1: t0 + dur, carry: false, fn: t => hf(t) }); return t0 + dur;
+    }
+    wait(ms) { const t0 = Math.max(this.t, this.endT()); const hf = this.holdFn; this.segs.push({ t0, t1: t0 + ms, carry: false, fn: t => hf(t) }); return t0 + ms; }
+    busy() { return this.endT() > this.t; }
+    /* ---- sensor samples up to time tEnd (ms) ---- */
+    advance(tEnd) {
+      const S = this.sens, r = this.r, out = [], dt = 1000 / S.rate;
+      while (this.t + dt <= tEnd) {
+        const tn = this.t + dt + (r() - 0.5) * S.jitter; const q = this.qAt(tn);
+        const trem = Q.axisAngle([gauss(r), gauss(r), gauss(r)], 0.0015 * D2R * Math.abs(gauss(r)));
+        const qn = Q.mul(q, trem);
+        const qPrev = this.lastQ || qn; const dts = (tn - (this.lastT || tn - dt)) / 1000;
+        const wb = V.mul(Q.toRotVec(Q.mul(Q.conj(qPrev), qn)), 1 / Math.max(dts, 1e-3));
+        const carry = this.segs.some(s => s.carry && tn >= s.t0 && tn < s.t1);
+        let lin = [gauss(r) * 0.01, gauss(r) * 0.01, gauss(r) * 0.01]; if (carry) lin = V.add(lin, [Math.sin(tn / 300) * 0.8, Math.cos(tn / 410) * 0.6, Math.sin(tn / 250) * 0.5]);
+        const fW = V.add([0, 0, G], lin); const fB = Q.rot(Q.conj(qn), fW);
+        const M = S.aM; let a = [0, 1, 2].map(i => M[i][0] * fB[0] + M[i][1] * fB[1] + M[i][2] * fB[2] + S.aBias[i] + gauss(r) * S.aNoise);
+        if (this.platform === 'ios') a = a.map(v => -v);
+        for (let i = 0; i < 3; i++) this.gb[i] += gauss(r) * S.gWalk;
+        const wTrue = V.add(wb, Q.rot(Q.conj(qn), this.earth)); const GM = S.gM;
+        let w = [0, 1, 2].map(i => GM[i][0] * wTrue[0] + GM[i][1] * wTrue[1] + GM[i][2] * wTrue[2] + this.gb[i] + gauss(r) * S.gNoise);
+        w = S.unitRad ? w : w.map(v => v * R2D);
+        if (S.permuted) w = [w[1], w[2], w[0]]; // WebKit-style: alpha=x, beta=y, gamma=z, read as [beta, gamma, alpha]
+        out.push({ t: tn, a, w: S.gyro ? w : null });
+        this.lastQ = qn; this.lastT = tn; this.t = tn;
+      }
+      this.segs = this.segs.filter(s => s.t1 > this.t);
+      return out;
+    }
+    toEvent(s) { return { accelerationIncludingGravity: { x: s.a[0], y: s.a[1], z: s.a[2] }, rotationRate: s.w ? { beta: s.w[0], gamma: s.w[1], alpha: s.w[2] } : null, timeStamp: s.t }; }
+    /* ---- truth for checks ---- */
+    truthReport() {
+      const c = this.car, T = c.truth; const thrust = (T.RR.toe - T.LR.toe) / 2;
+      const ang = c.wheelAngles(20);
+      return {
+        camber: { LF: T.LF.camber, RF: T.RF.camber, LR: T.LR.camber, RR: T.RR.camber },
+        toe: { LF: T.LF.toe, RF: T.RF.toe, LR: T.LR.toe, RR: T.RR.toe },
+        frontTotal: T.LF.toe + T.RF.toe, rearTotal: T.LR.toe + T.RR.toe, thrustAngle: thrust,
+        vsThrust: { LF: T.LF.toe + thrust, RF: T.RF.toe - thrust },
+        caster: { LF: T.LF.caster, RF: T.RF.caster }, sai: { LF: T.LF.sai, RF: T.RF.sai },
+        pitch: c.pitch, roll: c.roll, ack20: { inner: ang.L, outer: ang.R },
+      };
+    }
+  }
+
+  const AlignSim = { SimCar, SimRig, rng, gauss };
+  if (typeof module !== 'undefined' && module.exports) module.exports = AlignSim;
+  root.AlignSim = AlignSim;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+;
+/* AlignProc: guided measurement procedures shared by the app UI, practice mode and validation tests.
+   A procedure is a list of steps; each step accepts or rejects the live sensor state and stores its capture.
+   Every step also carries the simulator action that performs it in practice mode. */
+(function (root) {
+  'use strict';
+  const C = root.AlignCore || (typeof require !== 'undefined' ? require('./core.js') : null);
+  const { V, Q, R2D, wrap180, asinD } = C;
+
+  const cap1 = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  const NAME = { LF:'left front', RF: 'right front', LR: 'left rear', RR: 'right rear', BL: 'left body reference', BR: 'right body reference' };
+  const SHORT = { LF: 'LF', RF: 'RF', LR: 'LR', RR: 'RR', BL: 'Body L', BR: 'Body R' };
+  const sideOf = s => (s[0] === 'L' || s === 'BL') ? 'L' : 'R';
+  const yawY = q => { const y = Q.rot(q, [0, 1, 0]); return Math.atan2(y[1], y[0]) * R2D; };
+  const relRot = (q0, q) => Q.toRotVec(Q.mul(Q.conj(q0), q));
+
+  const flat = (live, tol) => Math.abs(live.u[2]) >= (tol || 0.97);
+  // Kit: 'gauge' = printed snap-in phone gauge whose feet sit on the rim lip (no other hardware);
+  // 'carrier' = printed carrier riding on the bar's upright leg; 'bare' = phone on the angle's shelf.
+  let KIT = 'gauge';
+  const K = (carrier, bare, gauge) => { const b = bare == null ? carrier : bare; return KIT === 'gauge' ? (gauge == null ? b : gauge) : KIT === 'carrier' ? carrier : b; };
+  const isG = () => KIT === 'gauge';
+  const flatMsg = 'Lay the phone flat';
+
+  /* ---------- calibration ---------- */
+  function calibration() {
+    // six still poses fit each accelerometer axis' offset and scale; the tumble between the first two checks the gyro.
+    const sg = (ctx, live) => V.mul(live.ar, ctx.work.sign || 1);
+    const pose = (id, title, say, hint, test, sim, extra) => Object.assign({ id, title, say, hint, window: 2.5,
+      accept: (live, f, ctx) => test(sg(ctx, live)) ? null : title,
+      onCapture: (cap, f, ctx) => { ctx.work[id] = cap; }, sim }, extra || {});
+    const lean = 'Stand it on that edge, leaning back against a wall or box, hands off.';
+    return {
+      id: 'cal', name: 'Phone calibration', blurb: 'Six still poses and one slow tumble. Learns this phone’s accelerometer offsets and scales and checks the gyro.',
+      steps: [
+        pose('up', 'Screen up on a table', 'Lay the phone screen up on a table and let go.', 'Any table. Hands off until it beeps.', a => Math.abs(a[2]) > 9.0, { place: { kind: 'table', face: 'up' } },
+          { window: 4, accept: live => Math.abs(live.ar[2]) > 9.0 ? null : 'Lay it flat, screen up',
+            onStart: ctx => { ctx.work.log = []; ctx.work.logging = false; },
+            onCapture: (cap, f, ctx) => { ctx.work.up = cap; ctx.work.sign = cap.aRaw[2] >= 0 ? 1 : -1; ctx.work.logging = true; ctx.work.log = []; } }),
+        pose('dn', 'Tumble it, then screen down', 'Pick the phone up, slowly turn it over and around for a few seconds, then lay it screen down.', 'Slow, big rotations in every direction help the gyro check.', a => a[2] < -9.0, { tumble: 4500, place: { kind: 'table', face: 'down' } },
+          { onCapture: (cap, f, ctx) => { ctx.work.dn = cap; ctx.work.logging = false; ctx.work.motion = ctx.work.log.filter(s => s.t >= ctx.work.up.t1 && s.t <= cap.t0); } }),
+        pose('yu', 'Standing upright', 'Stand the phone on its bottom edge, screen facing you, leaning back against a wall.', lean, a => a[1] > 8.3, { place: { kind: 'stand', axis: 'yu' } }),
+        pose('yd', 'Standing upside down', 'Now stand it upside down, on its top edge, leaning back.', lean, a => a[1] < -8.3, { place: { kind: 'stand', axis: 'yd' } }),
+        pose('xr', 'On its right edge', 'Stand it on its right edge, leaning back.', lean, a => a[0] < -8.3, { place: { kind: 'stand', axis: 'xr' } }),
+        pose('xl', 'On its left edge', 'Stand it on its left edge, leaning back.', lean, a => a[0] > 8.3, { place: { kind: 'stand', axis: 'xl' } }),
+      ],
+      finish(ctx) {
+        const w = ctx.work; const sign = w.sign || 1;
+        const gy = C.gyroCheck(w.motion || [], sign);
+        const res = C.calibrationFrom(w, gy);
+        if (!res.ok) return { ok: false, msg: res.msg };
+        return { ok: true, cal: res.cal, fitRms: res.fitRms, biasDeg: res.biasDeg, gyro: gy, warn: gy.ok ? null : (gy.noGyro ? 'No gyroscope: toe and caster need one.' : gy.msg) };
+      },
+    };
+  }
+
+  /* ---------- floor ---------- */
+  function floor() {
+    const mk = (axis, dir, title, say, place) => ({ id: axis + (dir > 0 ? 'A' : 'B'), axis, dir, title, say, hint: dir > 0 ? K('Bar lying on the floor, one leg standing up. Carrier seated on that leg’s top edge, clamp snug.', 'Bar lying on the floor, phone flat on it and against the upright leg, centered.', 'Gauge on its back on a clean patch of floor, screen up. Hands off while it reads.') : K('Same spot. Unclamp, turn the carrier around, reseat it. Do not move the bar.', 'Same spot. Do not move the bar.', 'Same spot: pivot it 180° about its middle, do not slide it elsewhere.'), optional: axis !== 'front', kind: 'flat',
+      accept: (live, f, ctx) => {
+        if (!flat(live)) return flatMsg;
+        if (dir < 0 && f.hasGyro && ctx.work[axis + 'A']) { const d = Math.abs(wrap180(yawY(live.q) - yawY(ctx.work[axis + 'A'].q))); if (d < 140) return 'Turn the phone around (turned ' + d.toFixed(0) + '°)'; }
+        return null;
+      },
+      onCapture: (cap, f, ctx) => { ctx.work[axis + (dir > 0 ? 'A' : 'B')] = cap; }, sim: { place: Object.assign({}, place, { gauge: isG() }) } });
+    return {
+      id: 'floor', name: 'Floor level', blurb: 'Measures floor roll and pitch so camber, caster and SAI are referenced to the floor the car sits on.',
+      steps: [
+        mk('front', 1, K('Front: bar across, phone top to the right', null, 'Front: gauge across, top to the right'), K('Lay the bar on the floor across the car between the front tires. Phone flat on it, top pointing to the car’s right side.', null, 'Lay the gauge on its back on the floor across the car between the front tires, screen up, phone top pointing to the car’s right side.'), { kind: 'floor', axis: 'front', dir: 1 }),
+        mk('front', -1, K('Front: turn the phone around', null, 'Front: turn the gauge around'), K('Turn the phone around on the bar so the top points to the car’s left.', null, 'Turn the gauge end for end on the same spot so the top points to the car’s left.'), { kind: 'floor', axis: 'front', dir: -1 }),
+        mk('rear', 1, K('Rear: bar across, top to the right', null, 'Rear: gauge across, top to the right'), K('Move the bar between the rear tires, across the car. Phone top to the right.', null, 'Move the gauge between the rear tires, across the car. Top to the right.'), { kind: 'floor', axis: 'rear', dir: 1 }),
+        mk('rear', -1, K('Rear: turn the phone around', null, 'Rear: turn the gauge around'), K('Turn the phone around on the bar.', null, 'Turn the gauge end for end on the same spot.'), { kind: 'floor', axis: 'rear', dir: -1 }),
+        mk('left', 1, K('Left side: bar lengthwise, top forward', null, 'Left side: gauge lengthwise, top forward'), K('Lay the bar lengthwise beside the left tires. Phone top toward the front.', null, 'Lay the gauge lengthwise beside the left tires, between front and rear. Top toward the front.'), { kind: 'floor', axis: 'left', dir: 1 }),
+        mk('left', -1, K('Left side: turn the phone around', null, 'Left side: turn the gauge around'), K('Turn the phone around on the bar.', null, 'Turn the gauge end for end on the same spot.'), { kind: 'floor', axis: 'left', dir: -1 }),
+        mk('right', 1, K('Right side: bar lengthwise, top forward', null, 'Right side: gauge lengthwise, top forward'), K('Lay the bar lengthwise beside the right tires. Phone top toward the front.', null, 'Lay the gauge lengthwise beside the right tires, between front and rear. Top toward the front.'), { kind: 'floor', axis: 'right', dir: 1 }),
+        mk('right', -1, K('Right side: turn the phone around', null, 'Right side: turn the gauge around'), K('Turn the phone around on the bar.', null, 'Turn the gauge end for end on the same spot.'), { kind: 'floor', axis: 'right', dir: -1 }),
+      ],
+      finish(ctx) {
+        const w = ctx.work, o = {};
+        const sl = a => (w[a + 'A'] && w[a + 'B']) ? C.floorSlope(w[a + 'A'].u, w[a + 'B'].u) : null;
+        const f = sl('front'), r = sl('rear'), l = sl('left'), rt = sl('right');
+        if (f != null) o.rollF = -f; if (r != null) o.rollR = -r; if (l != null) o.pitchL = l; if (rt != null) o.pitchR = rt;
+        if (!Object.keys(o).length) return { ok: false, msg: 'No complete pair captured' };
+        return { ok: true, floor: o };
+      },
+    };
+  }
+
+  /* ---------- camber ---------- */
+  // Gauge on the rim lip, standing upright: A = upright at the rear of the rim (screen facing rearward),
+  // D = upside down at the front (screen facing forward). The back of the gauge always faces the hub.
+  const yawZ = q => { const z = Q.rot(q, [0, 0, 1]); return Math.atan2(z[1], z[0]) * R2D; };
+  const GPOSE = {
+    A: { up: true, where: 'rear', facing: 'back', title: 'upright at the rear of the rim' },
+    D: { up: false, where: 'front', facing: 'front', title: 'upside down at the front of the rim' },
+    B: { up: true, where: 'front', facing: 'front', title: 'upright at the front of the rim' },
+    E: { up: false, where: 'rear', facing: 'back', title: 'upside down at the rear of the rim' },
+  };
+  // ctx.work.zA[c]: screen heading at reading A, so the app can tell the gauge was turned around for B and D
+  const gcamAccept = (ori, c) => (live, f, ctx) => {
+    const P_ = GPOSE[ori];
+    if (P_.up ? !(live.u[1] > 0.94) : !(live.u[1] < -0.94)) return P_.up ? 'Stand the gauge upright, phone top up' : 'Turn the gauge upside down, phone top down';
+    if (Math.abs(live.u[0]) > 0.25) return 'Put both feet flat on the rim lip';
+    const th = asinD(live.u[2]); if (Math.abs(th) > 1.5) return 'Plumb it: tilt the top ' + (th > 0 ? 'toward you' : 'away from you') + ' (' + Math.abs(th).toFixed(1) + '°)';
+    const zA = ctx && ctx.work.zA && c ? ctx.work.zA[c] : null;
+    if (ori !== 'A' && zA != null && f.hasGyro) { const d = Math.abs(wrap180(yawZ(live.q) - zA)); const want = P_.facing === 'front'; if (want && d < 120) return 'Screen must face the front of the car: go to the front of the rim'; if (!want && d > 60) return 'Screen must face the back of the car: go to the rear of the rim'; }
+    return null;
+  };
+  const gcamSay = (ori, lead) => (lead || '') + { A: 'Gauge upright at the rear of the rim: phone top up, screen facing the back of the car, both feet on the lip.', D: 'Now upside down at the front of the rim: phone top down, screen facing the front of the car.', B: 'Upright at the front of the rim: phone top up, screen facing the front of the car.', E: 'Last one: upside down at the rear of the rim, screen facing the back of the car.' }[ori];
+  const gcamHint = 'Feet on the lip with their top edges level with the rim’s outer edge, never on the tire. The back of the gauge always faces the hub. Plumb within 1.5°: keep the dot centered left and right.';
+  const gcamStep = (c, ori, key, lead, extra) => Object.assign({ id: c + ori, corner: c, kind: 'gcam', ori, title: NAME[c] + ': ' + GPOSE[ori].title, say: gcamSay(ori, lead), hint: gcamHint, accept: gcamAccept(ori, c),
+    onCapture: (cap, f, ctx) => { const w = ctx.work; (w.cam = w.cam || {})[key || c] = Object.assign((w.cam[key || c] || {}), { [ori]: cap.u }); if (ori === 'A') (w.zA = w.zA || {})[c] = yawZ(cap.qc); },
+    sim: { place: { kind: 'gcam', surf: c, ori } } }, extra || {});
+  function camber(corners) {
+    const steps = [];
+    if (isG()) {
+      // the first wheel gets all four positions: that also measures the phone's x-axis offset, used for the rest
+      corners.forEach((c, i) => {
+        steps.push(gcamStep(c, 'A', null, cap1(NAME[c]) + '. ' + (i === 0 ? 'This wheel gets four readings, the others two. ' : '')));
+        steps.push(gcamStep(c, 'D'));
+        if (i === 0) { steps.push(gcamStep(c, 'B')); steps.push(gcamStep(c, 'E')); }
+      });
+      return {
+        id: 'camber', name: 'Camber', blurb: 'Readings with the gauge upright and upside down on each wheel cancel the gauge and phone offsets; the first wheel gets four.', steps,
+        finish(ctx) {
+          const out = {}; const W = (ctx.work.cam || {}); const c0 = corners[0], w0 = W[c0];
+          let bias = ctx.kit && ctx.kit.camBias != null ? ctx.kit.camBias : null, biasNew = false;
+          if (w0 && w0.A && w0.D && w0.B && w0.E) { const q = C.camberQuadGauge(w0.A, w0.D, w0.B, w0.E, sideOf(c0)); bias = q.bias; biasNew = true; out[c0] = { raw: q.camber, offset: q.offset, bias: q.bias, gauge: true, when: Date.now() }; }
+          for (const c of corners) { if (out[c]) continue; const w = W[c]; if (w && w.A && w.D) { const p = C.camberPairGauge(w.A, w.D, sideOf(c)); out[c] = { raw: p.camber - C.gaugeBiasFor(sideOf(c), bias), offset: p.offset, bias: bias || 0, gauge: true, when: Date.now() }; } }
+          // A-D offsets of wheels on the same side use the same feet: they should agree if every reading was seated well
+          const spreadOf = (a, b) => out[a] && out[b] ? Math.abs(out[a].offset - out[b].offset) : 0;
+          const offsetSpread = Math.max(spreadOf('LF', 'LR'), spreadOf('RF', 'RR'));
+          return Object.keys(out).length ? { ok: true, camber: out, offsetSpread, camBias: biasNew ? bias : null, biasMissing: bias == null } : { ok: false, msg: 'No wheel completed' };
+        },
+      };
+    }
+    for (const c of corners) {
+      steps.push({ id: c + 'A', corner: c, title: NAME[c] + ': phone upright', say: NAME[c] + K('. Bar upright on the rim lips. Carrier’s flat bottom against the bar, phone upright, centered.', '. Bar upright on the rim lips. Phone upright, back flat against the bar, centered.'), hint: 'Bar touches the top and bottom rim lips, not the tire. Phone at hub height.',
+        accept: live => (live.u[1] > 0.94 && Math.abs(live.u[2]) < 0.17) ? null : 'Hold the phone upright with its back flat on the bar',
+        onCapture: (cap, f, ctx) => { (ctx.work.cam = ctx.work.cam || {})[c] = { A: cap.u }; }, sim: { place: { kind: 'camber', surf: c, ori: 'A' } } });
+      steps.push({ id: c + 'D', corner: c, title: NAME[c] + ': phone upside down', say: K('Same spot. Turn the carrier upside down.', 'Same spot. Turn the phone upside down.'), hint: K('Carrier bottom still flat on the bar, same height.', 'Back still flat on the bar, same height.'),
+        accept: live => (live.u[1] < -0.94 && Math.abs(live.u[2]) < 0.17) ? null : 'Turn the phone upside down, back on the bar',
+        onCapture: (cap, f, ctx) => { ctx.work.cam[c].D = cap.u; }, sim: { place: { kind: 'camber', surf: c, ori: 'D' } } });
+    }
+    return {
+      id: 'camber', name: 'Camber', blurb: 'Two readings per wheel (phone upright, then upside down) cancel the phone and case offsets.',
+      steps,
+      finish(ctx) {
+        const out = {}; for (const c of corners) { const w = ctx.work.cam && ctx.work.cam[c]; if (w && w.A && w.D) { const p = C.camberPair(w.A, w.D); out[c] = { raw: p.camber, offset: p.offset, when: Date.now() }; } }
+        return Object.keys(out).length ? { ok: true, camber: out } : { ok: false, msg: 'No wheel completed' };
+      },
+    };
+  }
+
+  /* ---------- toe routes (gyro heading transfer) ---------- */
+  const ROUTES = {
+    front: { name: 'Front axle', blurb: 'Front total toe in about 30 s.', seq: ['LF', 'RF', 'LF'] },
+    rear: { name: 'Rear axle', blurb: 'Rear total toe in about 30 s.', seq: ['LR', 'RR', 'LR'] },
+    thrust: { name: 'Four wheels (thrust line)', blurb: 'Front toe per wheel against the rear thrust line, rear total toe.', seq: ['LF', 'RF', 'RR', 'LR', 'LF'] },
+    body: { name: 'Four wheels + body', blurb: 'Every wheel against the body centerline, plus thrust angle.', seq: ['LF', 'RF', 'BR', 'RR', 'LR', 'BL', 'LF'] },
+  };
+  function toe(routeId, reversed, opts = {}) {
+    const R = ROUTES[routeId]; const laps = reversed ? [1, -1] : [1]; const steps = [];
+    laps.forEach((dir, li) => R.seq.forEach((s, i) => {
+      const body = s === 'BL' || s === 'BR';
+      steps.push({ id: s + (dir > 0 ? 'f' : 'b') + i + '_' + li, surf: s, dir, lap: li,
+        title: NAME[s] + (dir > 0 ? '' : ' (phone reversed)'),
+        say: (li === 1 && i === 0 ? 'Second lap. Phone top now points to the rear. ' : '') + NAME[s] + K('. Carrier on the bar, slot nearest the wheel, phone top toward the car’s ', '. Phone flat on the shelf, against the upright leg, top toward the car’s ', body ? '. Gauge flat, screen up, feet against the body surface, phone top toward the car’s ' : '. Gauge flat on top of the wheel, screen up, feet on the rim lip, phone top toward the car’s ') + (dir > 0 ? 'front.' : 'rear.'),
+        hint: body ? K('Bar horizontal against the same straight body surface you will use on the other side.', null, 'Both feet on the same straight body surface you will use on the other side, gauge level.') : (i === 0 && li === 0 ? K('Bar level across the rim lips at hub height (feet on the lips). Seat the carrier on the bar’s top edge and snug the clamp. Keep the phone pointing the same way while you walk.', 'Bar horizontal across the rim lips at hub height, shelf pointing away from the car. Keep the phone pointing the same way while you walk.', 'Feet on the lip at the top of the wheel, their top edges level with the rim’s outer edge, back of the gauge toward the hub. Level it within 1°. Keep it pointing the same way while you walk.') : K('Carry the carrier flat and pointing the same way. No spinning. Snug the clamp each time.', 'Carry the phone flat and pointing the same way. No spinning.', 'Carry the gauge flat, screen up and pointing the same way. No spinning.')),
+        kind: 'flat',
+        accept: (live, f, ctx) => {
+          if (!f.hasGyro) return 'This phone reports no gyroscope';
+          if (!flat(live, body ? 0.88 : 0.97)) return K('Lay the phone flat on the shelf', null, 'Hold the gauge flat, screen up');
+          const el = asinD(live.u[1]); if (Math.abs(el) > (body ? 1.5 : 1.0)) return K('Level the bar: ', null, 'Level the gauge: ') + (el > 0 ? 'lower' : 'raise') + ' the end the phone top points to (' + Math.abs(el).toFixed(1) + '°)';
+          const w = ctx.work; const faceUp = live.u[2] > 0;
+          if (w.face != null && w.face !== faceUp) return faceUp ? 'Keep it screen down, as at the first wheel' : 'Keep it screen up, as at the first wheel';
+          if (w.yawFwd != null) { const exp = w.yawFwd + (dir > 0 ? 0 : 180); const d = Math.abs(wrap180(yawY(live.q) - exp)); if (d > (opts.wide ? 75 : 50)) return 'Point the top of the phone toward the car’s ' + (dir > 0 ? 'front' : 'rear'); }
+          return null;
+        },
+        onCapture: (cap, f, ctx) => {
+          const w = ctx.work; const py = C.placementYaw(cap);
+          if (w.face == null) w.face = py.faceUp;
+          if (w.yawFwd == null) w.yawFwd = yawY(cap.qc) - (dir > 0 ? 0 : 180);
+          (w.pl = w.pl || []).push({ surf: s, side: sideOf(s), dir, t: cap.t / 1000, yaw: py.yaw, n: py.n, y: py.y, frame: f.gaps, elevY: py.elevY, face: py.faceUp });
+        },
+        sim: { place: { kind: isG() ? 'gtoe' : 'toe', surf: s, dir } } });
+    }));
+    return {
+      id: 'toe-' + routeId + (reversed ? '-x2' : ''), route: routeId, name: 'Toe: ' + R.name + (reversed ? ' (precision, 2 laps)' : ''), blurb: R.blurb, needsGyro: true, steps,
+      finish(ctx) {
+        const pl = ctx.work.pl || []; const kit = ctx.kit || {};
+        const useKit = !reversed && kit.kappa != null && kit.face === ctx.work.face;
+        const kappa = reversed ? null : (useKit ? kit.kappa : 0);
+        const r = toeSolve(pl, kappa, ctx.floor); if (!r.ok) return r;
+        const sol = r.sol;
+        const res = { ok: true, toe: { route: routeId, reversed, placements: pl, kappaIn: kappa, Y: sol.Y, report: r.report, rms: sol.rms, maxResid: sol.maxResid, kappa: sol.kappa, kappaSource: sol.kappaSolved ? 'measured' : (useKit ? 'kit' : 'none'), drift: sol.drift, driftModeled: sol.driftModeled, face: ctx.work.face, floorUsed: !!r.floorUsed, when: Date.now() } };
+        if (sol.kappaSolved) res.kit = { kappa: sol.kappa, face: ctx.work.face, when: Date.now(), sigma: sol.kappaSigma };
+        return res;
+      },
+    };
+  }
+  // Solve toe from stored placements, measuring each surface line in the floor plane when the floor is known.
+  function toeSolve(pl, kappa, floorM) {
+    let use = pl, floorUsed = false;
+    if (floorM && Object.keys(floorM).length && pl.length && pl[0].n) {
+      const f0 = pl[0]; const fwd = f0.yaw - (f0.dir < 0 ? 180 : 0);
+      const pit = [floorM.pitchL, floorM.pitchR].filter(v => v != null); const pitch = pit.length ? pit.reduce((a, b) => a + b, 0) / pit.length : 0;
+      const rf = floorM.rollF != null ? floorM.rollF : floorM.rollR, rr = floorM.rollR != null ? floorM.rollR : floorM.rollF;
+      const rollFor = s => { const b = s.split('@')[0]; if (b[1] === 'F') return rf || 0; if (b[1] === 'R') return rr || 0; return ((rf || 0) + (rr || 0)) / 2; };
+      use = pl.map(p => Object.assign({}, p, { yaw: C.planeYaw(p.n, p.y, C.floorNormal(fwd, pitch, rollFor(p.surf))) }));
+      floorUsed = true;
+    }
+    const sol = C.solveTransfer(use, { kappa });
+    if (!sol.ok) return { ok: false, msg: sol.msg };
+    return { ok: true, sol, report: C.toeReport(sol), floorUsed };
+  }
+
+  /* ---------- caster / SAI sweep ---------- */
+  /* Gauge version: nothing is strapped to the wheel. At each steering position the gauge reads the wheel's
+     heading (flat on top, gyro transfer against the rear wheel on the same side, which does not steer) and
+     its camber (upright at the rear of the rim). Straight ahead also gets the upside-down reading, which
+     cancels the gauge offset. Caster and SAI come from an exact fit of the wheel turning about a tilted axis. */
+  const CASTER_BOTH = true; // camber both ways (A and D) at every steering position: halves the SAI noise
+  function casterGauge(corner) {
+    const side = sideOf(corner), rear = side + 'R', s = corner;
+    const toeAccept = turn => (live, f, ctx) => {
+      if (!f.hasGyro) return 'This phone reports no gyroscope';
+      if (!flat(live)) return 'Hold the gauge flat on top of the wheel, screen up';
+      const el = asinD(live.u[1]); if (Math.abs(el) > 1.0) return 'Level the gauge: ' + (el > 0 ? 'lower' : 'raise') + ' the end the phone top points to (' + Math.abs(el).toFixed(1) + '°)';
+      const w = ctx.work; if (w.face != null && w.face !== (live.u[2] > 0)) return 'Keep the screen up';
+      if (w.yawFwd != null) { const d = Math.abs(wrap180(yawY(live.q) - w.yawFwd)); if (d > 75) return 'Point the top of the phone toward the car’s front'; }
+      if (turn && w.base && w.base[s] != null) { const ang = wrap180(yawY(live.q) - w.base[s]); const a = turn === 'L' ? ang : -ang; if (a < 15) return 'Turn the wheel further ' + (turn === 'L' ? 'left' : 'right') + ' (now ' + a.toFixed(1) + '°)'; if (a > 40) return 'Too far: back off to about 30° (now ' + a.toFixed(1) + '°)'; }
+      return null;
+    };
+    // each steering position is its own gyro frame: the wheel's heading is read against the rear wheel within that
+    // position only (wheel, rear wheel, wheel, all flat), so the camber flips in between cannot leak into the angle
+    const toeCap = (surf, isBase, state) => (cap, f, ctx) => {
+      const w = ctx.work; const py = C.placementYaw(cap); if (w.face == null) w.face = py.faceUp; if (w.yawFwd == null) w.yawFwd = yawY(cap.qc);
+      if (isBase) (w.base = w.base || {})[s] = yawY(cap.qc);
+      (w.pl = w.pl || []).push({ surf, side, dir: 1, t: cap.t / 1000, yaw: py.yaw, frame: f.gaps + '|' + state });
+    };
+    // one full turn of the gauge between two readings on the same spot measures the gyro's scale (a 0.5% error
+    // would otherwise be 0.15° on a 30° steer angle). The phone's yaw is unwrapped sample by sample during the turn.
+    const spin = { id: 'spin', corner: s, kind: 'flat', title: 'Spin the gauge one full turn', say: 'Lift the gauge, spin it one full turn, flat and screen up, and put it back on the ' + NAME[rear] + ' in the same spot. This measures the gyro’s scale.', hint: 'Either direction. Keep it roughly flat while turning; speed does not matter.',
+      accept: (live, f, ctx) => {
+        const w = ctx.work; const yv = yawY(live.q); const tr = w.spinTrack = w.spinTrack || { last: yv, total: 0 };
+        tr.total += wrap180(yv - tr.last); tr.last = yv;
+        if (Math.abs(tr.total) < 330) return 'Spin it one full turn (' + Math.abs(tr.total).toFixed(0) + '° so far)';
+        if (Math.abs(tr.total) > 420) return 'That was more than one turn: back up to one full turn';
+        return toeAccept(null)(live, f, ctx);
+      },
+      onCapture: (cap, f, ctx) => { const w = ctx.work; w.spinYaw = yawY(cap.qc); w.spinDir = Math.sign(w.spinTrack ? w.spinTrack.total : 1) || 1; toeCap(rear, false, '0')(cap, f, ctx); },
+      sim: { spin: 4500, place: { kind: 'gtoe', surf: rear, dir: 1 } } };
+    const camCap = key => (cap, f, ctx) => { const w = ctx.work; (w.cam = w.cam || {})[key] = cap.u; if (key === 'A0') (w.zA = w.zA || {})[s] = yawZ(cap.qc); };
+    const anchor = (id, state) => ({ id, corner: s, kind: 'flat', title: NAME[rear] + ' (fixed reference)', say: 'Walk to the ' + NAME[rear] + ' wheel: gauge flat on top, screen up, phone top toward the front.', hint: 'The rear wheel does not steer, so it anchors the gyro. Same spot on the lip each time.', accept: toeAccept(null), onCapture: toeCap(rear, false, state), sim: { place: { kind: 'gtoe', surf: rear, dir: 1 } } });
+    const wheelToe = (id, state, first) => ({ id, corner: s, state, kind: 'flat', live: state !== '0' && first ? 'turn' : null,
+      title: NAME[s] + (state === '0' ? ': straight' : ': turned ' + (state === 'L' ? 'left' : 'right')) + (first ? ', gauge on top' : ', on top again'),
+      say: !first ? 'Back to the ' + NAME[s] + ' wheel: gauge flat on top again, top toward the front.' : state === '0' ? cap1(NAME[s]) + ', wheels straight: gauge flat on top of the wheel, feet on the lip, top toward the front.' : 'Set the gauge down screen up. Steer ' + (state === 'L' ? 'left' : 'right') + ' about thirty degrees and keep the brake held. Then gauge flat on top of the ' + NAME[s] + ' wheel, top toward the front.',
+      hint: state === '0' || !first ? 'Level within 1°. Back of the gauge toward the hub. Carry it flat and pointing forward between readings.' : 'The live angle shows once the gauge is on the wheel. Anything from 20° to 35° works; more is better.',
+      accept: toeAccept(state === '0' ? null : state), onCapture: toeCap(s + '@' + state, state === '0' && first, state),
+      sim: first ? { steer: state === 'L' ? 28 : state === 'R' ? -28 : 0, place: { kind: 'gtoe', surf: s, dir: 1 } } : { place: { kind: 'gtoe', surf: s, dir: 1 } } });
+    const cam = (id, ori, key) => ({ id, corner: s, kind: 'gcam', ori, title: NAME[s] + (ori === 'A' ? ': upright at the rear of the rim' : ': upside down at the front of the rim'), say: gcamSay(ori, 'Same wheel, do not touch the steering. '), hint: gcamHint, accept: gcamAccept(ori, s), onCapture: camCap(key), sim: { place: { kind: 'gcam', surf: s, ori } } });
+    // the spin comes first, before any reading that enters the heading solve: its gyro scale error is a step
+    const ref = { id: 'ref', corner: s, kind: 'flat', title: NAME[rear] + ': starting reference', say: 'Brake held, wheels straight. Start at the ' + NAME[rear] + ' wheel: gauge flat on top, screen up, phone top toward the front.', hint: 'The rear wheel does not steer, so it anchors the gyro. Use the same spot on its lip every time.', accept: toeAccept(null),
+      onCapture: (cap, f, ctx) => { const w = ctx.work; w.ancYaw0 = yawY(cap.qc); if (w.face == null) w.face = cap.u[2] > 0; if (w.yawFwd == null) w.yawFwd = yawY(cap.qc); w.spinTrack = null; }, sim: { steer: 0, place: { kind: 'gtoe', surf: rear, dir: 1 } } };
+    const state = k => k === '0' ? [ref, spin, wheelToe('toe0', '0', true), anchor('anc0', '0'), cam('camA0', 'A', 'A0'), cam('camD0', 'D', 'D0')] : [wheelToe('toe' + k + 'a', k, true), anchor('anc' + k, k), wheelToe('toe' + k + 'b', k, false), cam('camA' + k, 'A', 'A' + k), ...(CASTER_BOTH || k === '0' ? [cam('camD' + k, 'D', 'D' + k)] : [])];
+    const steps = [...state('0'), ...state('L'), ...state('R')];
+    return {
+      id: 'caster-' + corner, corner, name: 'Caster & SAI: ' + NAME[corner], blurb: 'Gauge readings with the wheel straight and turned about 30° each way; the rear wheel is the fixed heading reference.', needsGyro: true, steps,
+      finish(ctx) {
+        const w = ctx.work; const sol = C.solveTransfer(w.pl || [], { kappa: 0 }); if (!sol.ok) return { ok: false, msg: sol.msg };
+        const Y = sol.Y; if (Y[s + '@L'] == null || Y[s + '@R'] == null || Y[s + '@0'] == null) return { ok: false, msg: 'Missing a steering position' };
+        // gyro scale from the full turn; a stored value from an earlier run is used if this one is missing
+        let gs = w.spinYaw != null && w.ancYaw0 != null ? wrap180(w.spinYaw - w.ancYaw0) / (360 * w.spinDir) : (ctx.kit && ctx.kit.gyroScale != null ? ctx.kit.gyroScale : 0);
+        if (!(Math.abs(gs) < 0.03)) gs = 0;
+        const h = k => wrap180(Y[s + '@' + k] - Y[s + '@0']) / (1 + gs);
+        const cm = w.cam || {}; if (!cm.A0 || !cm.D0 || !cm.AL || !cm.AR) return { ok: false, msg: 'Missing a camber reading' };
+        const pair = C.camberPairGauge(cm.A0, cm.D0, side); const bias = C.gaugeBiasFor(side, ctx.kit && ctx.kit.camBias);
+        const camAt = (a, d) => (d ? C.camberPairGauge(a, d, side).camber : C.camberRawGauge(a, side) - pair.offset) - bias;
+        const toe = ctx.toeFor ? ctx.toeFor(corner) : 0;
+        const nAt = d => d ? 0.5 : 1; // two readings average out half the noise
+        const r = C.casterFromStops({ side, toe: toe || 0, cam0: pair.camber - bias, stops: [{ cam: camAt(cm.AL, cm.DL), head: h('L') }, { cam: camAt(cm.AR, cm.DR), head: h('R') }], sigmaCam: 0.012 * Math.sqrt(nAt(cm.DL)) });
+        if (!r.ok) return { ok: false, msg: r.msg };
+        return { ok: true, caster: { corner, raw: { caster: r.caster, sai: r.sai }, steer: [0, h('L'), h('R')], rms: r.rms, span: h('L') - h('R'), usedGyro: true, toeUsed: toe || 0, sd: { caster: r.sdCaster, sai: r.sdSai }, camber0: pair.camber - bias, gyroScale: gs, method: 'gauge', when: Date.now() } };
+      },
+    };
+  }
+  function caster(corner) {
+    if (isG()) return casterGauge(corner);
+    const steerOf = (live, ctx) => { const w = ctx.work; if (!w.q0) return 0; const r = relRot(w.q0, live.q); return V.dot(r, w.u0) * R2D; };
+    const upright = live => (live.u[1] > 0.85 && Math.abs(live.u[2]) < 0.25) || Math.abs(live.u[2]) > 0.93;
+    const st = (id, title, say, test, sim) => ({ id, corner, title, say, hint: K('Bar bungeed to the tire, carrier clamped on it. Brake pedal held down. Turn the steering wheel, then let go.', 'Phone and bar strapped to the wheel. Brake pedal held down. Turn the steering wheel, then let go.'), live: 'steer',
+      accept: (live, f, ctx) => { if (!f.hasGyro) return 'This phone reports no gyroscope'; if (!upright(live)) return K('Carrier must stay clamped on the bar', 'Phone must stay strapped upright on the bar'); return test(steerOf(live, ctx)); },
+      onCapture: (cap, f, ctx) => { const w = ctx.work; if (!w.q0) { w.q0 = cap.q; w.u0 = cap.u; } (w.stops = w.stops || []).push({ u: cap.u, a: cap.am, q: cap.q, straight: id === 'straight' }); }, sim });
+    return {
+      id: 'caster-' + corner, corner, name: 'Caster & SAI: ' + NAME[corner], blurb: 'Steering sweep with the phone strapped to the wheel.', needsGyro: true,
+      steps: [
+        st('straight', 'Straight ahead', K('Bungee the bar level across the ' + NAME[corner] + ' rim lips and clamp the carrier on it, phone top forward. Wheels straight, brake held.', 'Strap the bar and phone to the ' + NAME[corner] + ' wheel, phone upright. Wheels straight, brake held.'), () => null, { place: { kind: KIT === 'carrier' ? 'strapFlat' : 'strap', surf: corner } }),
+        st('left', 'Steer left about 20°', 'Steer left about twenty degrees and hold.', d => d > 12 ? (d > 32 ? 'Too far: back off to about 20°' : null) : 'Steer left (now ' + d.toFixed(1) + '°)', { steer: 21 }),
+        st('right', 'Steer right about 20°', 'Now steer right about twenty degrees past center and hold.', d => d < -12 ? (d < -32 ? 'Too far: back off to about 20°' : null) : 'Steer right (now ' + d.toFixed(1) + '°)', { steer: -21 }),
+        st('center', 'Back to straight', 'Back to straight ahead and hold.', d => Math.abs(d) < 4 ? null : 'Return to straight (now ' + d.toFixed(1) + '°)', { steer: 0 }),
+      ],
+      finish(ctx) {
+        const sol = C.solveSweep(ctx.work.stops || []); if (!sol.ok) return { ok: false, msg: sol.msg };
+        const toeKnown = ctx.toeFor ? ctx.toeFor(corner) : 0;
+        // mount: phone upright (screen = outward normal) or flat-clamped (x axis = normal; outward is the side the axis top leans away from)
+        const s0 = ctx.work.stops[0]; const flatMount = Math.abs(s0.u[2]) > 0.8;
+        let nrm = [0, 0, 1]; if (flatMount) { nrm = V.dot(sol.k, [1, 0, 0]) < 0 ? [1, 0, 0] : [-1, 0, 0]; }
+        const a = C.sweepAngles(sol, sideOf(corner), toeKnown || 0, nrm);
+        return { ok: true, caster: { corner, raw: { caster: a.caster, sai: a.sai }, steer: sol.deltas, rms: sol.rms, span: sol.span, usedGyro: sol.usedGyro, toeUsed: toeKnown || 0, when: Date.now() } };
+      },
+    };
+  }
+
+  /* ---------- toe-out on turns ---------- */
+  function steering() {
+    const steps = []; const states = [['0', 'straight', 0], ['L', 'turned left', 21], ['R', 'turned right', -21]];
+    const seqFor = k => k === 'R' ? ['RF', 'LF', 'RF'] : ['LF', 'RF', 'LF'];
+    states.forEach(([k, label, rack]) => seqFor(k).forEach((s, i) => {
+      const surf = s + '@' + k;
+      steps.push({ id: surf + i, surf, corner: s, state: k, title: NAME[s] + ', wheels ' + label,
+        say: (i === 0 && k !== '0' ? K('Set the phone down. ', null, 'Set the gauge down, screen up. ') + 'Steer ' + (k === 'L' ? 'left' : 'right') + ' until the inside wheel is turned about twenty degrees. ' : '') + NAME[s] + K('. Phone flat on the shelf.', null, '. Gauge flat on top of the wheel, feet on the lip, top toward the front.'),
+        hint: i === 0 && k !== '0' ? K('Inner wheel about 20°. The live angle shows once the phone is on the bar.', null, 'Inner wheel about 20°. The live angle shows once the gauge is on the wheel.') : K('Phone flat, same face as before.', null, 'Gauge flat, screen up, level within 1°.'), live: k !== '0' && i === 0 ? 'turn' : null, kind: 'flat',
+        accept: (live, f, ctx) => {
+          if (!f.hasGyro) return 'This phone reports no gyroscope';
+          if (!flat(live)) return K('Lay the phone flat on the shelf', null, 'Hold the gauge flat, screen up');
+          if (isG()) { const el = asinD(live.u[1]); if (Math.abs(el) > 1.5) return 'Level the gauge: ' + (el > 0 ? 'lower' : 'raise') + ' the end the phone top points to (' + Math.abs(el).toFixed(1) + '°)'; }
+          const w = ctx.work; const faceUp = live.u[2] > 0; if (w.face != null && w.face !== faceUp) return 'Keep the same face up as before';
+          if (w.yawFwd != null) { const d = Math.abs(wrap180(yawY(live.q) - w.yawFwd)); if (d > 75) return 'Point the top of the phone toward the car’s front'; }
+          if (k !== '0' && i === 0 && w.base && w.base[s] != null) { const ang = wrap180(yawY(live.q) - w.base[s]); const inner = k === 'L' ? ang : -ang; if (inner < 10) return 'Turn further (inner wheel ' + inner.toFixed(1) + '°)'; if (inner > 35) return 'Too far (inner wheel ' + inner.toFixed(1) + '°)'; }
+          return null;
+        },
+        onCapture: (cap, f, ctx) => {
+          const w = ctx.work; const py = C.placementYaw(cap); if (w.face == null) w.face = py.faceUp; if (w.yawFwd == null) w.yawFwd = yawY(cap.qc);
+          if (k === '0') (w.base = w.base || {})[s] = yawY(cap.qc);
+          (w.pl = w.pl || []).push({ surf, side: sideOf(s), dir: 1, t: cap.t / 1000, yaw: py.yaw, frame: f.gaps });
+        },
+        sim: i === 0 && k === '0' ? { steer: 0, place: { kind: isG() ? 'gtoe' : 'toe', surf: s, dir: 1 } } : i === 0 && k !== '0' ? { steer: rack, place: { kind: isG() ? 'gtoe' : 'toe', surf: s, dir: 1 } } : { place: { kind: isG() ? 'gtoe' : 'toe', surf: s, dir: 1 } } });
+    }));
+    return {
+      id: 'steering', name: 'Toe-out on turns (Ackermann)', blurb: 'Both front wheel angles at about 20° of lock, each way.', needsGyro: true, steps,
+      finish(ctx) {
+        const sol = C.solveTransfer(ctx.work.pl || [], { kappa: 0 }); if (!sol.ok) return { ok: false, msg: sol.msg };
+        const Y = sol.Y, P = ctx.profile || {}; const wb = P.wheelbase || 2475, tr = P.trackF || 1465;
+        // gyro scale measured by the gauge caster's full turn, when available
+        const gs = ctx.kit && ctx.kit.gyroScale != null && Math.abs(ctx.kit.gyroScale) < 0.03 ? ctx.kit.gyroScale : 0;
+        const dL = s => (Y[s + '@L'] - Y[s + '@0']) / (1 + gs), dR = s => (Y[s + '@R'] - Y[s + '@0']) / (1 + gs);
+        const left = C.ackermann(dL('LF'), dL('RF'), wb, tr), right = C.ackermann(-dR('RF'), -dR('LF'), wb, tr);
+        return { ok: true, steering: { left, right, rms: sol.rms, when: Date.now() } };
+      },
+    };
+  }
+
+  /* ---------- results across procedures ---------- */
+  function results(S, P) {
+    S = S || {}; P = P || {}; const fl = S.floor || {}, out = {}; const cs = ['LF', 'RF', 'LR', 'RR'];
+    const roll = c => c[1] === 'F' ? (fl.rollF != null ? fl.rollF : fl.rollR) : (fl.rollR != null ? fl.rollR : fl.rollF);
+    const pitch = c => c[0] === 'L' ? (fl.pitchL != null ? fl.pitchL : fl.pitchR) : (fl.pitchR != null ? fl.pitchR : fl.pitchL);
+    let rep = S.toe && S.toe.report;
+    if (S.toe && S.toe.placements && S.toe.placements.length && S.toe.placements[0].n && !S.toe.floorUsed && Object.keys(fl).length) {
+      const r = toeSolve(S.toe.placements, S.toe.reversed ? null : S.toe.kappaIn, fl); if (r.ok) rep = r.report;
+    }
+    for (const c of cs) {
+      const o = out[c] = {}; const sd = sideOf(c);
+      if (S.camber && S.camber[c]) o.camber = C.floorCorrect(sd, roll(c), 0, { camber: S.camber[c].raw }).camber;
+      if (rep) {
+        if (rep.ind && rep.ind[c] != null) { o.toe = rep.ind[c]; o.toeRef = rep.ref; o.toeSd = rep.sd[c]; }
+        else if (rep.vsThrust && rep.vsThrust[c] != null) { o.toe = rep.vsThrust[c]; o.toeRef = 'thrust'; }
+      }
+      if (S.caster && S.caster[c]) { const cc = C.floorCorrect(sd, roll(c), pitch(c), S.caster[c].raw); o.caster = cc.caster; o.sai = cc.sai; if (o.camber != null) o.included = o.sai + o.camber; }
+    }
+    const tot = {};
+    if (rep) { tot.front = rep.frontTotal; tot.rear = rep.rearTotal; tot.thrust = rep.thrustAngle; tot.steerOffset = rep.steerOffset; tot.ref = rep.ref; tot.sd = rep.sd; }
+    return { wheels: out, totals: tot, floorChecked: Object.keys(fl).length > 0 };
+  }
+
+  const AlignProc = { NAME, SHORT, ROUTES, sideOf, yawY, calibration, floor, camber, toe, toeSolve, caster, steering, results, setKit: k => { KIT = k === 'bare' ? 'bare' : k === 'carrier' ? 'carrier' : 'gauge'; }, getKit: () => KIT };
+  if (typeof module !== 'undefined' && module.exports) module.exports = AlignProc;
+  root.AlignProc = AlignProc;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+;
+{
+const C = window.AlignCore, P = window.AlignProc, SIM = window.AlignSim;
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CORN = ['LF', 'RF', 'LR', 'RR'];
+const NAME = P.NAME;
+const cap1 = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/* ---------------- storage ---------------- */
+const tireOD = (w, ar, rim) => Math.round(rim * 25.4 + 2 * w * ar / 100);
+const DEF_PROFILE = { name: '1993 Nissan 240SX (S13)', wheelbase: 2475, trackF: 1465, trackR: 1470, odF: tireOD(255, 35, 18), odR: tireOD(265, 35, 18), ratio: null, degPerTurnF: null };
+const PRESETS = {
+  mine: { name: 'My targets (starting point, edit)', t: { F: { camber: { v: -2.5, tol: 0.15 }, toe: { v: 0.0, tol: 0.03 }, caster: { v: 6.5, tol: 0.5 }, sai: null }, R: { camber: { v: -1.75, tol: 0.15 }, toe: { v: 0.08, tol: 0.03 } } } },
+  factory: { name: 'Factory 240SX front (service manual)', t: { F: { camber: { v: -0.75, tol: 0.75 }, toe: { v: 0.06, tol: 0.046 }, caster: { v: 6.75, tol: 0.75 }, sai: { v: 13.25, tol: 0.75 } }, R: { camber: null, toe: null } } },
+};
+const blankMode = () => ({ cal: null, kit: {}, session: {} });
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+};
+let store = LS.get('wheelAlign.v1', null);
+if (!store || !store.profile) store = { profile: Object.assign({}, DEF_PROFILE), targets: JSON.parse(JSON.stringify(PRESETS.mine.t)), preset: 'mine', prefs: { angle: 'dec', toeUnit: 'deg', voice: true, kit: 'gauge', kitChosen: true }, real: blankMode(), practice: Object.assign(blankMode(), { seed: Math.floor(Math.random() * 1e9) }), history: [], hosted: '' };
+if (!store.prefs.kit || !store.prefs.kitChosen) { store.prefs.kit = 'gauge'; store.prefs.kitChosen = true; }
+P.setKit(store.prefs.kit);
+const save = () => LS.set('wheelAlign.v1', store);
+const isGauge = () => P.getKit() === 'gauge';
+let mode = 'real';
+const D = () => store[mode];
+const S = () => D().session;
+
+/* ---------------- formatting ---------------- */
+const A = (x, d = 2) => x == null || !isFinite(x) ? '—' : (store.prefs.angle === 'dm' ? C.fmt.dm(x) : C.fmt.deg(x, d));
+const toeLen = (deg, axle) => C.fmt.len(deg, axle === 'R' ? store.profile.odR : store.profile.odF, store.prefs.toeUnit === 'in' ? 'in' : 'mm');
+const T = (x, axle) => x == null || !isFinite(x) ? '—' : (store.prefs.toeUnit === 'deg' ? A(x) : toeLen(x, axle));
+const ago = ms => { const s = (Date.now() - ms) / 1000; if (s < 90) return 'just now'; if (s < 5400) return Math.round(s / 60) + ' min ago'; if (s < 129600) return Math.round(s / 3600) + ' h ago'; return Math.round(s / 86400) + ' days ago'; };
+const tgt = (c, key) => { const t = store.targets[c[1] === 'F' ? 'F' : 'R']; return t && t[key] ? t[key] : null; };
+const status = (val, t) => val == null || !t ? '' : (Math.abs(val - t.v) <= t.tol + 1e-9 ? 'ok' : 'out');
+
+/* ---------------- feedback: voice, beep, wake lock ---------------- */
+let audio = null, wake = null;
+function unlockAudio() { try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { audio = null; } }
+function beep(f = 880, ms = 90) { try { if (!audio) return; const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.value = 0.12; o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + ms / 1000); } catch (e) { /* no audio */ } if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) { /* ignore */ } }
+function speak(t) { if (!store.prefs.voice || !('speechSynthesis' in window)) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 1.05; speechSynthesis.speak(u); } catch (e) { /* ignore */ } }
+async function lockScreen() { try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch (e) { wake = null; } }
+function unlockScreen() { try { if (wake) wake.release(); } catch (e) { /* ignore */ } wake = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && runner && !wake) lockScreen(); });
+
+/* ---------------- sensors: live phone or practice car ---------------- */
+const sensor = { state: 'off', events: 0, fusion: null, rig: null, timer: null, t0: 0, listening: false, speed: 1, simBase: 0 };
+function newFusion() {
+  const guess = mode === 'practice' ? (sensor.rig && sensor.rig.platform === 'ios' ? -1 : 1) : (isIOS() ? -1 : 1);
+  sensor.fusion = new C.Fusion(D().cal, { signGuess: guess });
+}
+function feed(s) {
+  sensor.events++;
+  if (sensor.state !== 'live' && sensor.state !== 'practice') { sensor.state = mode === 'practice' ? 'practice' : 'live'; renderChips(); renderNotice(); renderMeasure(); }
+  sensor.fusion.push(s);
+  if (runner) runnerSample(s);
+  if (liveAdj) liveAdj.onSample();
+}
+function onMotion(e) {
+  if (mode !== 'real') return;
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null || a.y == null || a.z == null) return;
+  const r = e.rotationRate; const t = e.timeStamp > 0 ? e.timeStamp : performance.now();
+  feed({ t, a: [a.x, a.y, a.z], w: r && r.alpha != null && r.beta != null && r.gamma != null ? [r.beta, r.gamma, r.alpha] : null });
+}
+function listen() { if (sensor.listening) return; window.addEventListener('devicemotion', onMotion); sensor.listening = true; }
+async function startLive(fromClick) {
+  if (typeof DeviceMotionEvent === 'undefined') { sensor.state = 'none'; renderAll(); return; }
+  if (typeof DeviceMotionEvent.requestPermission === 'function') {
+    if (!fromClick) { sensor.state = 'needPermission'; renderAll(); return; }
+    try { const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') { sensor.state = 'denied'; renderAll(); return; } } catch (e) { sensor.state = 'blocked'; renderAll(); return; }
+    try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) { /* motion is enough */ }
+  }
+  listen(); const before = sensor.events; sensor.state = 'waiting'; renderAll();
+  setTimeout(() => { if (mode === 'real' && sensor.events === before && sensor.state === 'waiting') { sensor.state = 'blocked'; renderAll(); } }, 2500);
+}
+function startPractice() {
+  stopPractice();
+  const P0 = store.practice; sensor.rig = new SIM.SimRig(P0.seed, { platform: 'ios' }); sensor.t0 = performance.now(); sensor.simBase = 0; sensor.state = 'practice';
+  newFusion();
+  sensor.timer = setInterval(() => { const smp = sensor.rig.advance(sensor.simBase + (performance.now() - sensor.t0) * sensor.speed); for (const s of smp) feed(s); }, 30);
+}
+function stopPractice() { if (sensor.timer) clearInterval(sensor.timer); sensor.timer = null; }
+function setMode(m) {
+  if (runner) closeRunner(); if (liveAdj) closeLive();
+  mode = m; sensor.events = 0;
+  if (m === 'practice') startPractice(); else { stopPractice(); sensor.rig = null; newFusion(); sensor.state = sensor.listening ? 'waiting' : 'off'; startLive(false); }
+  renderAll();
+}
+const sensorsOk = () => sensor.state === 'live' || sensor.state === 'practice';
+
+/* ---------------- top chips + notice ---------------- */
+function renderChips() {
+  const st = sensor.state; const cal = D().cal;
+  const sens = st === 'live' ? ['ok', 'Sensors live'] : st === 'practice' ? ['ok', 'Practice car'] : st === 'waiting' ? ['warn', 'Waiting for sensors'] : st === 'needPermission' ? ['warn', 'Sensors need permission'] : ['bad', 'No motion sensors here'];
+  const calc = cal ? ((Date.now() - cal.when) > 7 * 864e5 ? ['warn', 'Calibrated ' + ago(cal.when)] : ['ok', 'Calibrated ' + ago(cal.when)]) : ['bad', 'Not calibrated'];
+  $('#chips').innerHTML = `<span class="chip ${sens[0]}"><i></i>${esc(sens[1])}</span><span class="chip ${calc[0]}"><i></i>${esc(calc[1])}</span>
+    <span class="seg" role="group" aria-label="Mode"><button id="mReal" aria-pressed="${mode === 'real'}">My car</button><button id="mPrac" aria-pressed="${mode === 'practice'}">Practice car</button></span>`;
+  $('#mReal').onclick = () => { if (mode !== 'real') setMode('real'); };
+  $('#mPrac').onclick = () => { if (mode !== 'practice') setMode('practice'); };
+  $('#carline').textContent = store.profile.name + (mode === 'practice' ? ' · practice mode (simulated car and phone)' : '');
+}
+function renderNotice() {
+  const el = $('#sensorNotice'); const st = sensor.state;
+  if (mode === 'practice') { el.innerHTML = `<div class="notice calm"><b>Practice car</b>A simulated car and phone with realistic sensor and kit errors. Every step has a “Do this step” button. Your real readings are kept separately.</div>`; return; }
+  if (st === 'live' || st === 'waiting') { el.innerHTML = ''; return; }
+  if (st === 'needPermission') { el.innerHTML = `<div class="notice calm"><b>Allow motion sensors</b>This phone asks once before a page can read the accelerometer and gyroscope.<div class="actions" style="margin-top:10px"><button class="btn" id="btnPerm">Allow motion sensors</button></div></div>`; $('#btnPerm').onclick = () => { unlockAudio(); startLive(true); }; return; }
+  const link = store.hosted && /^https:\/\//.test(store.hosted) ? `<a href="${esc(store.hosted)}" target="_blank" rel="noopener">Open my sensor copy</a>` : '';
+  const why = st === 'denied' ? 'Motion access was declined. In iOS Settings › Safari, allow Motion & Orientation Access, then reload.' : 'This view can’t read the phone’s motion sensors (Claude’s viewer and desktop browsers block them). Open the standalone copy of this app in Safari or Chrome on your phone to measure.';
+  el.innerHTML = `<div class="notice"><b>No motion sensors in this view</b>${esc(why)} ${link}
+    <div class="form" style="margin-bottom:6px"><label>Link to your hosted copy<input id="hostIn" type="url" inputmode="url" placeholder="https://…/wheel-alignment.html" value="${esc(store.hosted || '')}"></label></div>
+    <div class="actions"><button class="btn small" id="btnHost">Save link</button><button class="btn small ghost" id="btnRetry">Try sensors again</button><button class="btn small ghost" id="btnGoPrac">Use the practice car</button></div>
+    <p class="small" style="margin-top:8px">Results, manual tools and history all work here.</p></div>`;
+  $('#btnHost').onclick = () => { const v = $('#hostIn').value.trim(); store.hosted = /^https:\/\//.test(v) ? v : ''; save(); renderNotice(); };
+  $('#btnRetry').onclick = () => { unlockAudio(); startLive(true); };
+  $('#btnGoPrac').onclick = () => setMode('practice');
+}
+
+/* ---------------- the car readout ---------------- */
+let results = null;
+const SAMPLE = { wheels: { LF: { camber: -2.46, toe: 0.02, caster: 6.62, sai: 13.1, included: 10.64 }, RF: { camber: -2.71, toe: -0.04, caster: 6.31, sai: 13.4, included: 10.69 }, LR: { camber: -1.70, toe: 0.09 }, RR: { camber: -1.93, toe: 0.05 } }, totals: { front: -0.02, rear: 0.14, thrust: -0.02, ref: 'centerline' }, floorChecked: true };
+function computeResults() { results = P.results(S(), store.profile); }
+const hasAny = r => r && CORN.some(c => Object.keys(r.wheels[c]).length);
+function drawCar() {
+  const svg = $('#car'), box = $('#fig'); const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+  const showSample = mode === 'real' && !hasAny(results); $('#sampleTag').hidden = !showSample;
+  const R = showSample ? SAMPLE : results;
+  const narrow = W < 520; const bw = Math.min(W * (narrow ? 0.32 : 0.3), 230), bh = H * 0.8, cx = W / 2, cy = H * 0.52;
+  const fy = cy - bh * 0.3, ry = cy + bh * 0.31, ww = Math.max(14, bw * 0.17), wh = Math.max(36, bh * 0.15), ex = 8;
+  const body = `M${cx - bw * 0.42},${cy - bh / 2 + 6} Q${cx},${cy - bh / 2 - 6} ${cx + bw * 0.42},${cy - bh / 2 + 6} Q${cx + bw / 2},${cy - bh / 2 + 10} ${cx + bw / 2},${cy - bh / 2 + 40} L${cx + bw / 2},${cy + bh / 2 - 26} Q${cx + bw / 2},${cy + bh / 2} ${cx + bw * 0.4},${cy + bh / 2} L${cx - bw * 0.4},${cy + bh / 2} Q${cx - bw / 2},${cy + bh / 2} ${cx - bw / 2},${cy + bh / 2 - 26} L${cx - bw / 2},${cy - bh / 2 + 40} Q${cx - bw / 2},${cy - bh / 2 + 10} ${cx - bw * 0.42},${cy - bh / 2 + 6}Z`;
+  const glass = `M${cx - bw * 0.36},${cy - bh * 0.12} L${cx + bw * 0.36},${cy - bh * 0.12} L${cx + bw * 0.3},${cy - bh * 0.02} L${cx - bw * 0.3},${cy - bh * 0.02}Z M${cx - bw * 0.3},${cy + bh * 0.16} L${cx + bw * 0.3},${cy + bh * 0.16} L${cx + bw * 0.36},${cy + bh * 0.3} L${cx - bw * 0.36},${cy + bh * 0.3}Z`;
+  const lamps = `<rect x="${cx - bw * 0.4}" y="${cy - bh / 2 + 16}" width="${bw * 0.22}" height="9" rx="3" fill="var(--line)"/><rect x="${cx + bw * 0.18}" y="${cy - bh / 2 + 16}" width="${bw * 0.22}" height="9" rx="3" fill="var(--line)"/>`;
+  const fill = st => st === 'ok' ? 'var(--mint)' : st === 'out' ? 'var(--bad)' : 'var(--mute)';
+  const ink = st => st === 'ok' ? 'var(--mintInk)' : st === 'out' ? 'var(--bad)' : 'var(--ink)';
+  let out = `<line x1="${cx}" y1="${cy - bh / 2 - 4}" x2="${cx}" y2="${cy + bh / 2 + 4}" stroke="var(--line)" stroke-dasharray="2 5"/>`;
+  out += `<path d="${body}" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/><path d="${glass}" fill="var(--line)"/>${lamps}`;
+  const fs = narrow ? 13 : 14, big = narrow ? 19 : 22;
+  for (const c of CORN) {
+    const w = R.wheels[c] || {}; const left = c[0] === 'L', front = c[1] === 'F';
+    const x = cx + (left ? -1 : 1) * (bw / 2), y = front ? fy : ry;
+    const toe = w.toe; const st = status(toe, tgt(c, 'toe'));
+    const rot = toe == null ? 0 : (left ? 1 : -1) * toe * ex; // toe-in: front of wheel turns inboard
+    out += `<g transform="rotate(${rot.toFixed(2)} ${x} ${y})"><rect x="${x - ww / 2}" y="${y - wh / 2}" width="${ww}" height="${wh}" rx="${ww * 0.3}" fill="${toe == null ? 'var(--line)' : fill(st)}" stroke="var(--ink)" stroke-width="1.2"/><line x1="${x}" y1="${y - wh / 2 - 7}" x2="${x}" y2="${y - wh / 2 + 4}" stroke="var(--ink)" stroke-width="2"/></g>`;
+    const tx = left ? x - ww / 2 - 12 : x + ww / 2 + 12, an = left ? 'end' : 'start';
+    const camSt = status(w.camber, tgt(c, 'camber')), casSt = status(w.caster, tgt(c, 'caster'));
+    out += `<text x="${tx}" y="${y - 22}" text-anchor="${an}" font-size="${fs - 1}" fill="var(--mute)">${esc(c)} toe${w.toeRef === 'thrust' ? ' (thrust)' : ''}</text>`;
+    out += `<text x="${tx}" y="${y + 2}" text-anchor="${an}" font-size="${big}" font-weight="700" font-family="Space Grotesk,Inter,sans-serif" fill="${ink(st)}">${esc(T(toe, c[1]))}</text>`;
+    out += `<text x="${tx}" y="${y + 24}" text-anchor="${an}" font-size="${fs}" fill="${ink(camSt)}">Camber ${esc(A(w.camber))}</text>`;
+    if (front) out += `<text x="${tx}" y="${y + 44}" text-anchor="${an}" font-size="${fs}" fill="${ink(casSt)}">Caster ${esc(A(w.caster, 1))}</text>`;
+  }
+  const th = R.totals && R.totals.thrust;
+  if (th != null && isFinite(th)) { const a = th * ex * Math.PI / 180, L = ry - fy + 30; out += `<line x1="${cx}" y1="${ry}" x2="${cx - Math.sin(a) * L}" y2="${ry - Math.cos(a) * L}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 5"/><text x="${cx + 6}" y="${ry - 8}" font-size="${fs - 1}" fill="var(--mute)">thrust</text>`; }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = out;
+}
+new ResizeObserver(() => drawCar()).observe($('#fig'));
+
+function renderTotals() {
+  const R = (mode === 'real' && !hasAny(results)) ? SAMPLE : results; const t = R.totals || {};
+  const tf = store.targets.F && store.targets.F.toe ? { v: store.targets.F.toe.v * 2, tol: store.targets.F.toe.tol * 2 } : null;
+  const tr = store.targets.R && store.targets.R.toe ? { v: store.targets.R.toe.v * 2, tol: store.targets.R.toe.tol * 2 } : null;
+  const card = (label, v, st, axle) => `<div class="tot ${st}"><b>${esc(axle ? T(v, axle) : A(v))}</b><span>${esc(label)}</span></div>`;
+  let h = card('Front total toe', t.front, status(t.front, tf), 'F') + card('Rear total toe', t.rear, status(t.rear, tr), 'R');
+  const thTxt = t.thrust == null ? 'Thrust angle' : 'Thrust angle (' + (Math.abs(t.thrust) < 0.005 ? 'straight' : t.thrust > 0 ? 'points left' : 'points right') + ')';
+  h += card(thTxt, t.thrust, t.thrust == null ? '' : (Math.abs(t.thrust) <= 0.05 ? 'ok' : 'out'));
+  if (t.steerOffset != null) { const r = store.profile.ratio; h += `<div class="tot"><b>${esc(A(t.steerOffset))}</b><span>Front wheels vs thrust line${r ? ' (≈' + esc(A(t.steerOffset * r, 1)) + ' at the wheel)' : ''}</span></div>`; }
+  $('#totals').innerHTML = h;
+}
+
+/* ---------------- measure list ---------------- */
+const ui = { camSet: 'all', route: 'body', precise: true };
+function renderMeasure() {
+  const d = D(), s = d.session, needCal = !d.cal; const off = !sensorsOk();
+  const age = x => x && x.when ? 'Done ' + ago(x.when) : '';
+  const rows = [];
+  rows.push(['cal', 'Phone calibration', d.cal ? 'Done ' + ago(d.cal.when) + (d.cal.gyroOk ? '' : ' · gyro check failed') : 'Needed once before measuring. About 1 minute on a table and a wall.', '']);
+  rows.push(['floor', 'Floor level', s.floor ? Object.entries(s.floor).map(([k, v]) => ({ rollF: 'front roll', rollR: 'rear roll', pitchL: 'left pitch', pitchR: 'right pitch' }[k] + ' ' + A(v))).join(' · ') : 'Recommended. Corrects camber, caster and toe for a sloped floor.', '']);
+  rows.push(['camber', 'Camber', s.camber ? 'Done ' + ago(Math.max(...Object.values(s.camber).map(v => v.when))) : (isGauge() ? 'Gauge upright on the rim lip, then upside down: two readings per wheel, four on the first.' : 'Two readings per wheel with the bar upright on the rim.'),
+    `<span class="seg" role="group" aria-label="Wheels"><button data-cs="all" aria-pressed="${ui.camSet === 'all'}">All 4</button><button data-cs="F" aria-pressed="${ui.camSet === 'F'}">Fronts</button><button data-cs="R" aria-pressed="${ui.camSet === 'R'}">Rears</button></span>`]);
+  rows.push(['toe', 'Toe and thrust', s.toe ? age(s.toe) + ' · ' + P.ROUTES[s.toe.route].name + (s.toe.reversed ? ', 2 laps' : '') : (isGauge() ? 'Gauge flat on top of each wheel, carried wheel to wheel pointing forward.' : 'Phone flat on the bar’s shelf, carried wheel to wheel pointing forward.'),
+    `<span class="seg" role="group" aria-label="Route">${Object.entries(P.ROUTES).map(([k, r]) => `<button data-rt="${k}" aria-pressed="${ui.route === k}">${esc({ front: 'Front', rear: 'Rear', thrust: '4 wheels', body: '4 + body' }[k])}</button>`).join('')}</span>
+     <span class="seg" role="group" aria-label="Laps"><button data-pr="1" aria-pressed="${ui.precise}">Precision (2 laps)</button><button data-pr="0" aria-pressed="${!ui.precise}">Quick</button></span>`]);
+  rows.push(['caster', 'Caster and SAI', s.caster ? Object.entries(s.caster).map(([c, v]) => c + ' ' + ago(v.when)).join(' · ') : (isGauge() ? 'Wheel straight, then turned about 30° each way; the rear wheel is the reference.' : 'Steering sweep with the phone strapped to the wheel.'), `<button class="btn small" data-go="caster-LF" ${off || needCal ? 'disabled' : ''}>Left front</button><button class="btn small" data-go="caster-RF" ${off || needCal ? 'disabled' : ''}>Right front</button>`]);
+  rows.push(['steering', 'Toe-out on turns', s.steering ? age(s.steering) : 'Both front wheels at about 20° of lock, each way. Ackermann check.', '']);
+  rows.push(['live', 'Adjust live', 'Watch one wheel move while you turn the adjuster.', `<span class="small" style="align-self:center">Camber</span>${CORN.map(c => `<button class="btn small ghost" data-lc="${c}" ${off ? 'disabled' : ''}>${c}</button>`).join('')}<span class="small" style="align-self:center;margin-left:6px">Toe</span>${CORN.map(c => `<button class="btn small ghost" data-lt="${c}" ${off || !(results && results.wheels[c].toe != null) ? 'disabled' : ''}>${c}</button>`).join('')}`]);
+  $('#measure').innerHTML = rows.map(([id, name, meta, opts]) => {
+    const btn = id === 'caster' || id === 'live' ? '' : `<button class="btn" data-go="${id}" ${off || (needCal && id !== 'cal') ? 'disabled' : ''}>${id === 'cal' && d.cal ? 'Redo' : 'Start'}</button>`;
+    return `<div class="row"><div><h3>${esc(name)}</h3><div class="meta">${esc(meta)}</div></div>${btn}${opts ? `<div class="opts">${opts}</div>` : ''}</div>`;
+  }).join('') + (needCal && !off ? '<p class="small">Calibrate first: it unlocks the other measurements.</p>' : '');
+  $('#measure').querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { ui.camSet = b.dataset.cs; renderMeasure(); });
+  $('#measure').querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { ui.route = b.dataset.rt; renderMeasure(); });
+  $('#measure').querySelectorAll('[data-pr]').forEach(b => b.onclick = () => { ui.precise = b.dataset.pr === '1'; renderMeasure(); });
+  $('#measure').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { unlockAudio(); go(b.dataset.go); });
+  $('#measure').querySelectorAll('[data-lc]').forEach(b => b.onclick = () => { unlockAudio(); openLive('camber', b.dataset.lc); });
+  $('#measure').querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { unlockAudio(); openLive('toe', b.dataset.lt); });
+}
+function go(id) {
+  let proc;
+  if (id === 'cal') proc = P.calibration();
+  else if (id === 'floor') proc = P.floor();
+  else if (id === 'camber') proc = P.camber(ui.camSet === 'F' ? ['LF', 'RF'] : ui.camSet === 'R' ? ['LR', 'RR'] : CORN);
+  else if (id === 'toe') proc = P.toe(ui.route, ui.precise);
+  else if (id.startsWith('caster-')) proc = P.caster(id.slice(7));
+  else if (id === 'steering') proc = P.steering();
+  if (proc) openRunner(proc);
+}
+
+/* ---------------- results table ---------------- */
+function renderResults() {
+  const R = results, t = R.totals; const cols = [['camber', 'Camber'], ['toe', 'Toe'], ['caster', 'Caster'], ['sai', 'SAI'], ['included', 'Included']];
+  let h = '<thead><tr><th>Wheel</th>' + cols.map(c => `<th>${c[1]}</th>`).join('') + '</tr></thead><tbody>';
+  for (const c of CORN) {
+    const w = R.wheels[c];
+    h += `<tr><td>${esc(c)}</td>` + cols.map(([k]) => { const v = w[k]; if (v == null) return '<td class="num">—</td>'; const tt = k === 'included' ? null : tgt(c, k); const st = status(v, tt); return `<td class="num ${st}">${esc(k === 'toe' ? T(v, c[1]) : A(v, k === 'caster' || k === 'sai' || k === 'included' ? 1 : 2))}</td>`; }).join('') + '</tr>';
+  }
+  h += '</tbody>'; $('#restable').innerHTML = h;
+  // guidance + notes
+  const g = [];
+  for (const c of CORN) {
+    const w = R.wheels[c];
+    for (const k of ['camber', 'toe', 'caster']) {
+      const v = w[k], tt = tgt(c, k); if (v == null || !tt || status(v, tt) !== 'out') continue; const d = tt.v - v;
+      if (k === 'camber') g.push(`${NAME[c]} camber ${A(v)} → ${A(tt.v)}: ${A(Math.abs(d)).replace('+', '')} more ${d < 0 ? 'negative' : 'positive'}.`);
+      if (k === 'toe') { let s2 = `${NAME[c]} toe ${A(v)} → ${A(tt.v)}: ${A(Math.abs(d)).replace('+', '')} ${d > 0 ? 'more toe-in' : 'more toe-out'} (${toeLen(Math.abs(d), c[1])} at the tire)`; const dpt = store.profile.degPerTurnF; if (dpt && c[1] === 'F') s2 += `, about ${(Math.abs(d) / dpt).toFixed(2)} tie-rod turns`; g.push(s2 + '.'); }
+      if (k === 'caster') g.push(`${NAME[c]} caster ${A(v, 1)} → ${A(tt.v, 1)}: ${A(Math.abs(d), 1).replace('+', '')} ${d > 0 ? 'more' : 'less'}.`);
+    }
+  }
+  const n = [];
+  if (t.ref === 'thrust') n.push('Front toe is per wheel against the rear thrust line; rear per-wheel toe needs the “4 + body” route.');
+  if (t.ref === 'centerline') n.push('Toe per wheel is against the body centerline (left and right body references).');
+  if (S().toe) { const tq = S().toe; n.push(`Toe consistency: ${tq.rms.toFixed(3)}° rms between readings${tq.maxResid > 0.05 ? ' — one reading disagreed by ' + tq.maxResid.toFixed(2) + '°, consider repeating' : ''}. Kit offset ${tq.kappaSource === 'measured' ? 'measured this run' : tq.kappaSource === 'kit' ? 'from your earlier 2-lap run' : 'not calibrated yet (do one Precision run)'}.`); }
+  if (!R.floorChecked && hasAny(R)) n.push('Floor not checked: camber, caster and SAI assume a level floor.');
+  if (S().caster && Object.values(S().caster).some(x => x.toeUsed)) n.push('Caster/SAI used the last toe reading to find straight ahead; redo the sweep if you moved the steering since.');
+  $('#resnotes').innerHTML = (g.length ? '<p><b style="color:var(--ink)">To reach your targets</b><br>' + g.map(esc).join('<br>') + '</p>' : (hasAny(R) ? '<p>Everything measured is within your targets.</p>' : '<p>Nothing measured yet.</p>')) + n.map(x => `<p>${esc(x)}</p>`).join('');
+  renderTruth();
+}
+function summaryText() {
+  const R = results, t = R.totals; const L = [`${store.profile.name} — alignment ${new Date().toLocaleString()}${mode === 'practice' ? ' (PRACTICE CAR)' : ''}`];
+  for (const c of CORN) { const w = R.wheels[c]; const parts = []; if (w.camber != null) parts.push('camber ' + C.fmt.deg(w.camber)); if (w.toe != null) parts.push('toe ' + C.fmt.deg(w.toe) + (w.toeRef ? ' vs ' + w.toeRef : '')); if (w.caster != null) parts.push('caster ' + C.fmt.deg(w.caster, 1)); if (w.sai != null) parts.push('SAI ' + C.fmt.deg(w.sai, 1)); L.push(`${c}: ${parts.join(', ') || '—'}`); }
+  L.push(`Front total toe ${C.fmt.deg(t.front)}, rear total toe ${C.fmt.deg(t.rear)}, thrust angle ${C.fmt.deg(t.thrust)} (+ = points left)`);
+  if (S().steering) { const s = S().steering; L.push(`Toe-out on turns: left turn inner ${C.fmt.deg(s.left.inner, 1)} outer ${C.fmt.deg(s.left.outer, 1)} (${s.left.pct.toFixed(0)}% Ackermann); right turn inner ${C.fmt.deg(s.right.inner, 1)} outer ${C.fmt.deg(s.right.outer, 1)} (${s.right.pct.toFixed(0)}%)`); }
+  if (S().floor) L.push('Floor: ' + Object.entries(S().floor).map(([k, v]) => k + ' ' + C.fmt.deg(v)).join(', '));
+  return L.join('\n');
+}
+
+/* ---------------- practice truth ---------------- */
+let showTruth = false;
+function renderTruth() {
+  const box = $('#truthBox'); if (mode !== 'practice' || !sensor.rig) { box.innerHTML = ''; return; }
+  if (!showTruth) { box.innerHTML = `<div class="actions" style="margin-top:12px"><button class="btn ghost" id="btnTruth">Reveal the practice car’s true alignment</button><button class="btn ghost" id="btnNewCar">New practice car</button></div>`; }
+  else {
+    const Tr = sensor.rig.truthReport(); const R = results; const row = (lab, m, t) => `<tr><td>${esc(lab)}</td><td class="num">${esc(A(m))}</td><td class="num">${esc(A(t))}</td><td class="num">${m == null ? '—' : esc(A(m - t, 3))}</td></tr>`;
+    let h = '<h3 style="margin-top:16px">Measured vs true (practice car)</h3><div class="scroll"><table><thead><tr><th>Value</th><th>Measured</th><th>True</th><th>Error</th></tr></thead><tbody>';
+    for (const c of CORN) { h += row(c + ' camber', R.wheels[c].camber, Tr.camber[c]); if (R.wheels[c].toe != null) h += row(c + ' toe' + (R.wheels[c].toeRef === 'thrust' ? ' (vs thrust)' : ''), R.wheels[c].toe, R.wheels[c].toeRef === 'thrust' ? Tr.vsThrust[c] : Tr.toe[c]); }
+    for (const c of ['LF', 'RF']) { h += row(c + ' caster', R.wheels[c].caster, Tr.caster[c]); h += row(c + ' SAI', R.wheels[c].sai, Tr.sai[c]); }
+    h += row('Front total toe', R.totals.front, Tr.frontTotal) + row('Rear total toe', R.totals.rear, Tr.rearTotal) + row('Thrust angle', R.totals.thrust, Tr.thrustAngle);
+    if (S().floor) { h += row('Floor pitch (L)', S().floor.pitchL, Tr.pitch) + row('Floor roll (front)', S().floor.rollF, Tr.roll); }
+    box.innerHTML = h + '</tbody></table></div><div class="actions" style="margin-top:10px"><button class="btn ghost" id="btnTruth">Hide</button><button class="btn ghost" id="btnNewCar">New practice car</button></div>';
+  }
+  $('#btnTruth').onclick = () => { showTruth = !showTruth; renderTruth(); };
+  $('#btnNewCar').onclick = () => { store.practice = Object.assign(blankMode(), { seed: Math.floor(Math.random() * 1e9) }); save(); showTruth = false; setMode('practice'); };
+}
+
+/* ---------------- runner (guided procedure) ---------------- */
+let runner = null, raf = 0;
+function openRunner(proc) {
+  if (liveAdj) closeLive();
+  if (proc.needsGyro && sensor.fusion && sensor.events > 30 && !sensor.fusion.hasGyro) { alertBox('This phone or browser reports no gyroscope, which toe and caster need.'); return; }
+  const d = D(), s = d.session;
+  const toeFor = c => (results && results.wheels[c] && results.wheels[c].toe != null) ? results.wheels[c].toe : 0;
+  runner = { proc, i: 0, ctx: { work: {}, kit: d.kit, floor: s.floor, profile: store.profile, cal: d.cal, toeFor }, cap: null, last: null, done: null, rejectSince: 0 };
+  $('#ovName').textContent = proc.name; $('#ov').hidden = false; document.body.style.overflow = 'hidden';
+  lockScreen(); startStep(0);
+}
+function startStep(i) {
+  const st = runner.proc.steps[i]; runner.i = i; runner.last = null;
+  if (st.onStart) st.onStart(runner.ctx);
+  runner.cap = new C.Capturer({ window: st.window || 2, needMove: true }); // every reading waits for the phone to be moved into place, so a phone left lying still is never read by mistake
+  renderRunner(true); speak(cap1(st.say)); beep(660, 60);
+}
+function closeRunner() { runner = null; $('#ov').hidden = true; document.body.style.overflow = ''; unlockScreen(); try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+function runnerSample(s) {
+  const r = runner; if (!r || r.done) return; const st = r.proc.steps[r.i];
+  if (r.ctx.work.logging) r.ctx.work.log.push(s);
+  const u = r.cap.update(sensor.fusion, (live, f) => st.accept(live, f, r.ctx)); r.last = u;
+  if (u.state === 'collecting' && !r.beeped) { r.beeped = true; beep(990, 50); }
+  if (u.state !== 'collecting') r.beeped = false;
+  if (u.state === 'done') {
+    try { st.onCapture(u.result, sensor.fusion, r.ctx); } catch (e) { r.err = e.message; }
+    beep(1320, 120);
+    if (r.i + 1 < r.proc.steps.length) startStep(r.i + 1); else finishRunner();
+  }
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0; renderRunner(false); });
+}
+function finishRunner() {
+  const r = runner; let res;
+  try { res = r.proc.finish(r.ctx); } catch (e) { res = { ok: false, msg: 'Could not compute: ' + e.message }; }
+  r.done = res;
+  if (res.ok) {
+    const d = D(), s = d.session; const id = r.proc.id;
+    if (id === 'cal') { d.cal = res.cal; sensor.fusion.setCal(res.cal); }
+    else if (id === 'floor') s.floor = Object.assign({}, s.floor || {}, res.floor);
+    else if (id === 'camber') { s.camber = Object.assign({}, s.camber || {}, res.camber); if (res.camBias != null) d.kit = Object.assign({}, d.kit, { camBias: res.camBias, camBiasWhen: Date.now() }); }
+    else if (id.startsWith('toe-')) { s.toe = res.toe; if (res.kit) d.kit = Object.assign({}, d.kit, res.kit); }
+    else if (id.startsWith('caster-')) { s.caster = Object.assign({}, s.caster || {}); s.caster[res.caster.corner] = res.caster; if (res.caster.gyroScale != null) d.kit = Object.assign({}, d.kit, { gyroScale: res.caster.gyroScale }); }
+    else if (id === 'steering') s.steering = res.steering;
+    save(); computeResults(); renderAll();
+    speak('Done.');
+  } else speak('That did not work.');
+  renderRunner(true);
+}
+const stepKind = (proc, st) => st && st.kind ? st.kind : proc.id === 'cal' ? 'cal' : proc.id === 'floor' ? 'flat' : proc.id === 'camber' ? 'upright' : proc.id.startsWith('caster') ? 'steer' : 'flat';
+function renderRunner(full) {
+  const r = runner; if (!r) return; const body = $('#ovBody'); const steps = r.proc.steps;
+  $('#ovProg').textContent = r.done ? 'Finished' : `Step ${r.i + 1} of ${steps.length}`;
+  if (r.done) { body.innerHTML = resultView(r.proc, r.done); body.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { const x = b.dataset.x; if (x === 'close') closeRunner(); if (x === 'again') { const p = r.proc; closeRunner(); openRunner(p); } }); return; }
+  const st = steps[r.i]; const u = r.last; const live = u && u.live;
+  if (full || !body.querySelector('#rDial')) {
+    body.innerHTML = `<div class="dots">${steps.map((s, k) => `<i class="${k < r.i ? 'd' : k === r.i ? 'c' : ''}"></i>`).join('')}</div>
+      <h2 class="steptitle" id="ovTitle">${esc(cap1(st.title))}</h2><p>${esc(cap1(st.say))}</p><p class="small">${esc(st.hint || '')}</p>
+      <div class="dial" id="rDial"><svg id="rSvg"></svg></div>
+      <div class="status" id="rStat"></div><div class="bar"><i id="rBar"></i></div><div class="small" id="rNums"></div>
+      <div class="actions">${mode === 'practice' && st.sim ? '<button class="btn" id="rSim">Do this step</button>' : ''}<button class="btn ghost" id="rRetake">Retake this step</button>${st.optional ? '<button class="btn ghost" id="rSkip">Skip</button>' : ''}<button class="btn ghost" id="rRestart">Start over</button></div>`;
+    const sim = $('#rSim'); if (sim) sim.onclick = () => { const a = st.sim; const rig = sensor.rig; if (!rig) return; if (a.tumble) rig.tumble(a.tumble); if (a.spin) rig.spin(a.spin); if (a.steer != null) rig.steer(a.steer, 3500); if (a.place) rig.place(a.place); };
+    $('#rRetake').onclick = () => { r.cap.reset(); r.cap.moved = true; };
+    const sk = $('#rSkip'); if (sk) sk.onclick = () => { const nxt = st.axis && st.dir > 0 ? r.i + 2 : r.i + 1; if (nxt < steps.length) startStep(nxt); else finishRunner(); };
+    $('#rRestart').onclick = () => { const p = r.proc; closeRunner(); openRunner(p); };
+  }
+  // status line
+  const stEl = $('#rStat'), bar = $('#rBar');
+  let msg = 'Move the phone into place', cls = '';
+  if (!sensorsOk()) { msg = 'No sensor data'; cls = 'bad'; }
+  else if (u) {
+    if (u.state === 'waiting') msg = 'Move the phone to this spot';
+    else if (u.state === 'moving') msg = 'Moving… hold still when in place';
+    else if (u.state === 'reject') { msg = live.reject; cls = 'bad'; }
+    else if (u.state === 'settling') { msg = 'Hold still…'; cls = 'ok'; }
+    else if (u.state === 'collecting') { msg = 'Reading… keep still'; cls = 'ok'; }
+  }
+  stEl.className = 'status ' + cls; stEl.textContent = msg; bar.style.width = (r.cap ? r.cap.progress * 100 : 0) + '%';
+  // dial and numbers
+  const svg = $('#rSvg'), dl = $('#rDial'); const W = dl.clientWidth, H = dl.clientHeight; if (!live || !W) { svg.innerHTML = ''; $('#rNums').textContent = ''; return; }
+  const kind = stepKind(r.proc, st); const v = live.u; let nums = '', big = '';
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.38;
+  let dx = 0, dy = 0, ring = '';
+  if (kind === 'upright' || kind === 'steer') { dx = Math.max(-1, Math.min(1, -v[2] / 0.12)); dy = Math.max(-1, Math.min(1, v[0] / 0.2)); ring = 'Lean in/out ← →'; }
+  else if (kind === 'gcam') { dx = Math.max(-1, Math.min(1, -C.asinD(v[2]) / 2.5)); dy = 0; ring = 'Plumb ← →  (keep within ±1.5°)'; }
+  else { dx = Math.max(-1, Math.min(1, v[0] / 0.05)); dy = Math.max(-1, Math.min(1, -v[1] / 0.05)); ring = 'Level'; }
+  if (kind === 'flat' && r.proc.id !== 'floor') { const el = C.asinD(v[1]); big = A(el, 1); nums = `${isGauge() ? 'Gauge' : 'Bar'} slope ${A(el, 1)} (keep within ±1°)`; }
+  if (st.id === 'spin' && r.ctx.work.spinTrack) { const tt = Math.abs(r.ctx.work.spinTrack.total); nums = `Turned ${tt.toFixed(0)}° of 360°` + (tt >= 330 ? ' · now back on the same spot, level' : ''); }
+  if (r.proc.id === 'floor') { big = A(C.asinD(v[1]), 2); nums = 'Floor slope along the phone ' + A(C.asinD(v[1]), 2); }
+  if (kind === 'upright') { const cr = C.camberRaw(v); big = A(cr); nums = `This reading ${A(cr)} (the two readings are averaged)`; }
+  if (kind === 'gcam' && st.corner) { const ori = st.ori || 'A'; const cr = C.camberRawGauge(v, P.sideOf(st.corner), ori === 'B' || ori === 'E'); big = A(cr); nums = `Plumb ${A(C.asinD(v[2]), 1)} · this reading ${A(cr)} (readings are averaged)`; }
+  if (kind === 'steer') { const w = r.ctx.work; if (w.q0) { const rv = C.Q.toRotVec(C.Q.mul(C.Q.conj(w.q0), live.q)); const d = C.V.dot(rv, w.u0) * C.R2D; big = A(d, 1); nums = 'Steered ' + A(d, 1) + ' from straight'; } else { big = A(C.camberRaw(v)); nums = 'Camber reading ' + A(C.camberRaw(v)); } }
+  if ((r.proc.id === 'steering' || r.proc.id.startsWith('caster')) && st.live === 'turn') { const w = r.ctx.work; const s0 = w.base && w.base[st.corner]; if (s0 != null) { const ang = C.wrap180(P.yawY(live.q) - s0); const inner = st.state === 'L' ? ang : -ang; big = A(inner, 1); nums = (r.proc.id === 'steering' ? 'Inner wheel turned ' : 'Wheel turned ') + A(inner, 1) + (st.state === 'L' ? ' left' : ' right'); } }
+  if (kind === 'cal') { big = ''; nums = live.still ? 'Still' : 'Moving'; }
+  const good = live.still && !live.reject;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--line)" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${R * 0.18}" fill="none" stroke="var(--line)" stroke-width="2"/>
+    <line x1="${cx - R}" y1="${cy}" x2="${cx + R}" y2="${cy}" stroke="var(--line)"/><line x1="${cx}" y1="${cy - R}" x2="${cx}" y2="${cy + R}" stroke="var(--line)"/>
+    <circle cx="${cx + dx * R * 0.85}" cy="${cy + dy * R * 0.85}" r="${R * 0.15}" fill="${good ? 'var(--mint)' : 'var(--mute)'}" stroke="var(--ink)" stroke-width="1.5"/>
+    ${big ? `<text x="${W - 14}" y="${H - 16}" text-anchor="end" font-size="${Math.min(44, W / 7)}" font-weight="700" font-family="Space Grotesk,Inter,sans-serif" fill="var(--ink)">${esc(big)}</text>` : ''}
+    <text x="14" y="26" font-size="13" fill="var(--mute)">${esc(ring)}</text>`;
+  $('#rNums').textContent = nums;
+}
+function resultView(proc, res) {
+  const head = `<h2 class="steptitle" id="ovTitle">${res.ok ? 'Done' : 'Not saved'}</h2>`;
+  const btns = `<div class="actions"><button class="btn" data-x="close">Back to the car</button><button class="btn ghost" data-x="again">Run it again</button></div>`;
+  if (!res.ok) return head + `<p class="badline">${esc(res.msg || 'Something went wrong.')}</p>` + btns;
+  const id = proc.id; let h = ''; const box = (lab, v) => `<div class="tot"><b>${esc(v)}</b><span>${esc(lab)}</span></div>`;
+  if (id === 'cal') { h = `<div class="resgrid">${box('Accel offset', A(res.biasDeg, 2))}${box('Scale x / y / z', res.cal.accelScale.map(s => s.toFixed(3)).join(' / '))}${box('Gyro', res.gyro && res.gyro.ok ? 'OK (' + res.gyro.err.toFixed(1) + '° fit)' : 'Check failed')}</div>`; if (res.warn) h += `<p class="warnline">${esc(res.warn)}</p>`; }
+  if (id === 'floor') h = `<div class="resgrid">${Object.entries(res.floor).map(([k, v]) => box({ rollF: 'Front roll (right low +)', rollR: 'Rear roll (right low +)', pitchL: 'Left pitch (nose up +)', pitchR: 'Right pitch (nose up +)' }[k], A(v))).join('')}</div>`;
+  if (id === 'camber') { const R = results.wheels; h = `<div class="resgrid">${Object.keys(res.camber).map(c => box(NAME[c] + ' camber', A(R[c].camber))).join('')}</div>`; const big = Object.entries(res.camber).filter(([, v]) => Math.abs(v.offset) > 1.5); if (big.length) h += `<p class="warnline">Upright and upside-down readings differed by ${A(2 * Math.abs(big[0][1].offset), 1).replace('+', '')} on ${esc(big[0][0])}. Averaging removes it, but check the ${isGauge() ? 'phone is snapped fully into the gauge' : 'phone sits flat on the bar'}.</p>`; if (res.offsetSpread > 0.1) h += `<p class="warnline">Front and rear wheels on one side disagree on the gauge offset by ${res.offsetSpread.toFixed(2)}°: one reading was probably not seated on the lip. Run camber again.</p>`; if (res.camBias != null) h += `<p class="small">Phone x-axis offset from the four readings on the first wheel: ${A(res.camBias, 3)}, applied to the other wheels.</p>`; if (res.biasMissing) h += '<p class="warnline">The four-reading wheel was not completed, so the phone offset could not be removed (up to ±0.15°). Run camber again with the first wheel included.</p>'; }
+  if (id.startsWith('toe-')) { const t = res.toe, rp = t.report; h = `<div class="resgrid">${rp.frontTotal != null ? box('Front total toe', T(rp.frontTotal, 'F')) : ''}${rp.rearTotal != null ? box('Rear total toe', T(rp.rearTotal, 'R')) : ''}${rp.thrustAngle != null ? box('Thrust angle', A(rp.thrustAngle)) : ''}${CORN.filter(c => results.wheels[c].toe != null).map(c => box(c + ' toe', T(results.wheels[c].toe, c[1]))).join('')}</div>
+      <p class="small">Consistency ${t.rms.toFixed(3)}° rms · kit offset ${t.kappaSource === 'measured' ? 'measured (' + A(t.kappa, 3) + ')' : t.kappaSource === 'kit' ? 'from earlier run' : 'not calibrated'} · ${t.driftModeled ? 'gyro drift removed' : 'no closing reading, drift not removed'}${t.floorUsed ? ' · floor-corrected' : ''}</p>`; if (t.maxResid > 0.05) h += `<p class="warnline">One reading disagreed by ${t.maxResid.toFixed(2)}°. Run it again before adjusting.</p>`; if (t.kappaSource === 'none') h += '<p class="warnline">Do one Precision (2-lap) run to calibrate your bar and phone. Until then totals can be off by a few hundredths.</p>'; }
+  if (id.startsWith('caster-')) { const cr = res.caster, c = cr.corner, w = results.wheels[c]; const g = cr.method === 'gauge'; h = `<div class="resgrid">${box('Caster', A(w.caster, 2))}${box('SAI', A(w.sai, 2))}${w.included != null ? box('Included angle', A(w.included, 2)) : ''}${box('Steer swept', A(cr.span, 1))}</div><p class="small">${g ? `Steered ${A(cr.steer[1], 1)} / ${A(cr.steer[2], 1)} · gyro scale ${(cr.gyroScale * 100).toFixed(2).replace('-', '−')}% (measured by the full turn)${cr.sd && cr.sd.sai ? ` · expected spread ±${(2 * cr.sd.caster).toFixed(2)}° caster, ±${(2 * cr.sd.sai).toFixed(2)}° SAI` : ''}` : `Fit ${cr.rms.toFixed(3)}° rms`}${cr.toeUsed ? ' · straight ahead from your toe reading' : ''}</p>`; if (cr.span < (g ? 40 : 30)) h += `<p class="warnline">Small steering sweep. Turn closer to ${g ? '30' : '20'}° each way for best accuracy${g ? ', SAI especially' : ''}.</p>`; }
+  if (id === 'steering') { const s = res.steering; h = `<div class="resgrid">${box('Left turn: inner / outer', A(s.left.inner, 1) + ' / ' + A(s.left.outer, 1))}${box('Toe-out on left turn', A(s.left.toot, 2))}${box('Ackermann (left)', s.left.pct.toFixed(0) + '%')}${box('Right turn: inner / outer', A(s.right.inner, 1) + ' / ' + A(s.right.outer, 1))}${box('Toe-out on right turn', A(s.right.toot, 2))}${box('Ackermann (right)', s.right.pct.toFixed(0) + '%')}</div><p class="small">100% = ideal Ackermann for your wheelbase and track at this inner angle; 0% = parallel steer; negative = anti-Ackermann.</p>`; }
+  return head + h + btns;
+}
+$('#ovClose').onclick = () => closeRunner();
+function alertBox(m) { const el = $('#sensorNotice'); el.innerHTML = `<div class="notice"><b>Can’t start</b>${esc(m)}</div>`; }
+
+/* ---------------- live adjust ---------------- */
+let liveAdj = null;
+function openLive(kind, c) {
+  if (runner) closeRunner();
+  liveAdj = { kind, c, base: null, avg: [], cap: kind === 'toe' ? new C.Capturer({ window: 5 }) : null, t0: 0 };
+  liveAdj.onSample = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; renderLive(); }); };
+  $('#ovName').textContent = (kind === 'camber' ? 'Live camber: ' : 'Live toe: ') + NAME[c]; $('#ovProg').textContent = 'Adjust while you watch';
+  $('#ov').hidden = false; document.body.style.overflow = 'hidden'; lockScreen(); renderLive(true);
+  speak(isGauge() ? (kind === 'camber' ? 'Gauge upright at the rear of the rim, screen facing the back of the car.' : 'Gauge flat on top of the wheel, top toward the front. Hold it still to set the starting point.') : (kind === 'camber' ? 'Phone upright on the bar, back flat against it.' : 'Phone flat on the shelf, top toward the front. Hold still to set the starting point.'));
+}
+function closeLive() { liveAdj = null; $('#ov').hidden = true; document.body.style.overflow = ''; unlockScreen(); }
+function renderLive(full) {
+  const L = liveAdj; if (!L) return; const body = $('#ovBody'); const f = sensor.fusion; const c = L.c;
+  if (full || !body.querySelector('#lBig')) {
+    body.innerHTML = `<h2 class="steptitle" id="ovTitle">${esc(cap1(NAME[c]))}</h2><p class="small" id="lHint"></p><div class="big" id="lBig">—</div><div id="lTarget" class="small"></div>
+      <div class="dial" style="height:120px"><svg id="lSvg"></svg></div><div class="actions"><button class="btn" id="lDone">Done</button>${L.kind === 'toe' ? '<button class="btn ghost" id="lZero">Set starting point again</button>' : ''}${mode === 'practice' ? '<button class="btn ghost" id="lSim">Put phone on this wheel</button>' : ''}</div>`;
+    $('#lDone').onclick = () => closeLive();
+    const z = $('#lZero'); if (z) z.onclick = () => { L.base = null; L.cap = new C.Capturer({ window: 5 }); };
+    const sm = $('#lSim'); if (sm) sm.onclick = () => sensor.rig.place(L.kind === 'toe' ? { kind: isGauge() ? 'gtoe' : 'toe', surf: c, dir: 1 } : (isGauge() ? { kind: 'gcam', surf: c, ori: 'A' } : { kind: 'camber', surf: c, ori: 'A' }));
+  }
+  if (!f || !f.hist.length) return;
+  const win = C.windowOf(f.hist, f.t - 1000, f.t); const st = C.stats(win); if (!st) return;
+  const t = tgt(c, L.kind); let val = null, hint = '';
+  const sd = P.sideOf(c), fl = S().floor || {}; const roll = c[1] === 'F' ? (fl.rollF ?? fl.rollR ?? 0) : (fl.rollR ?? fl.rollF ?? 0);
+  if (L.kind === 'camber') {
+    const sc = S().camber && S().camber[c] && !!S().camber[c].gauge === isGauge() ? S().camber[c] : null;
+    if (isGauge()) {
+      if (st.u[1] < 0.9 || Math.abs(st.u[0]) > 0.25) hint = 'Gauge upright at the rear of the rim, screen facing the back of the car, feet on the lip';
+      else if (Math.abs(C.asinD(st.u[2])) > 1.5) hint = 'Plumb it: tilt the top ' + (st.u[2] > 0 ? 'toward you' : 'away from you') + ' (' + Math.abs(C.asinD(st.u[2])).toFixed(1) + '°)';
+      else { val = C.floorCorrect(sd, roll, 0, { camber: C.camberRawGauge(st.u, sd) - (sc ? sc.offset : 0) - C.gaugeBiasFor(sd, D().kit && D().kit.camBias) }).camber; hint = sc ? 'Corrected with this wheel’s last camber run. Put the gauge aside while you wrench, then back on to read.' : 'Single position: run Camber once on this wheel for the gauge offset'; }
+    } else if (st.u[1] < 0.9 || Math.abs(st.u[2]) > 0.2) hint = 'Hold the phone upright, back flat on the bar';
+    else { const off = sc ? sc.offset : 0; val = C.floorCorrect(sd, roll, 0, { camber: C.camberRaw(st.u) - off }).camber; hint = sc ? 'Corrected with this wheel’s last two-position reading' : 'Single position: run Camber once on this wheel for the phone/bar offset'; }
+  } else {
+    const w0 = results.wheels[c].toe;
+    if (!L.base) {
+      const u = L.cap.update(f, live => Math.abs(live.u[2]) < 0.97 ? (isGauge() ? 'Hold the gauge flat on top of the wheel' : 'Lay the phone flat on the shelf') : Math.abs(C.asinD(live.u[1])) > 1 ? (isGauge() ? 'Level the gauge (within ±1°)' : 'Level the bar (within ±1°)') : null);
+      hint = u.state === 'collecting' ? (isGauge() ? 'Setting the starting point… hold it still for 5 s' : 'Setting the starting point… hands off for 5 s') : (u.live && u.live.reject) || (isGauge() ? 'Gauge flat on top of the wheel, top to the front, then hold still' : 'Phone flat on the shelf, top to the front, then hold still');
+      if (u.state === 'done') {
+        // the phone rests untouched on the shelf while the baseline is read, so its mean rotation about vertical is gyro drift
+        let wm = [0, 0, 0], n = 0; for (const h of C.windowOf(f.hist, u.result.t0, u.result.t1)) if (h.w) { wm = C.V.add(wm, h.w); n++; }
+        const rate = n ? C.V.dot(C.V.mul(wm, 1 / n), u.result.u) * C.R2D : 0;
+        L.base = { yaw: C.placementYaw(u.result).yaw, t: u.result.t, toe: w0, rate }; beep(1320, 100); speak('Ready. Adjust now.');
+      }
+    } else {
+      const sm = C.summarize(f.hist, f.t - 500, f.t); const y = C.placementYaw(sm).yaw;
+      const el = (f.t - L.base.t) / 1000;
+      const dY = C.wrap180(y - L.base.yaw) - L.base.rate * el;
+      val = L.base.toe + (sd === 'L' ? -dY : dY);
+      if (isGauge() && (Math.abs(st.u[2]) < 0.97 || Math.abs(C.asinD(st.u[1])) > 1.5)) val = null; // only while the gauge sits on the wheel
+      hint = Math.abs(st.u[2]) < 0.97 ? (isGauge() ? 'Put the gauge back flat on top of the wheel to read' : 'Phone not flat: put it back on the shelf') : `Live for ${Math.round(el)} s.${isGauge() ? ' Between readings keep the gauge flat and pointing forward, no spinning.' : ''} Gyro drift grows with time: make the change within a minute, then confirm with a toe run.`;
+    }
+  }
+  $('#lHint').textContent = hint;
+  $('#lBig').textContent = val == null ? '—' : (L.kind === 'toe' ? T(val, c[1]) : A(val));
+  $('#lBig').style.color = val == null || !t ? 'var(--ink)' : status(val, t) === 'ok' ? 'var(--mintInk)' : 'var(--bad)';
+  $('#lTarget').textContent = t ? `Target ${L.kind === 'toe' ? T(t.v, c[1]) : A(t.v)} ± ${(L.kind === 'toe' ? T(t.tol, c[1]) : A(t.tol)).replace('+', '')}` + (val != null ? ` · ${A(Math.abs(t.v - val)).replace('+', '')} to go ${L.kind === 'camber' ? (t.v < val ? '(more negative)' : '(more positive)') : (t.v > val ? '(more toe-in)' : '(more toe-out)')}` : '') : 'No target set';
+  const svg = $('#lSvg'), W = svg.parentNode.clientWidth, H = 120; if (!W) return; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (!t || val == null) { svg.innerHTML = ''; return; }
+  const span = Math.max(t.tol * 6, Math.abs(val - t.v) * 1.3, 0.2); const X = v => 20 + (W - 40) * ((v - (t.v - span)) / (2 * span));
+  svg.innerHTML = `<rect x="${X(t.v - t.tol)}" y="30" width="${X(t.v + t.tol) - X(t.v - t.tol)}" height="50" fill="var(--mint)"/><line x1="20" y1="55" x2="${W - 20}" y2="55" stroke="var(--line)" stroke-width="2"/><line x1="${X(t.v)}" y1="24" x2="${X(t.v)}" y2="86" stroke="var(--mintInk)" stroke-width="2"/><circle cx="${Math.max(20, Math.min(W - 20, X(val)))}" cy="55" r="11" fill="var(--ink)"/>`;
+}
+
+/* ---------------- manual tools ---------------- */
+function fld(id, label, val, extra = '') { return `<label>${esc(label)}<input id="${id}" type="number" inputmode="decimal" step="any" value="${val ?? ''}" ${extra}></label>`; }
+function renderTools() {
+  $('#strForm').innerHTML = CORN.map(c => fld('sf' + c, c + ' front gap (mm)', '') + fld('sr' + c, c + ' rear gap (mm)', '')).join('') + fld('sdF', 'Front rim: distance between measuring points (mm)', 470) + fld('sdR', 'Rear rim: distance between measuring points (mm)', 470);
+  $('#strForm').oninput = () => {
+    const g = id => parseFloat($('#' + id).value); const out = {};
+    for (const c of CORN) { const f = g('sf' + c), r = g('sr' + c), dd = g(c[1] === 'F' ? 'sdF' : 'sdR'); if (isFinite(f) && isFinite(r) && dd > 0) out[c] = Math.atan((f - r) / dd) * C.R2D; }
+    const L2 = []; for (const c of CORN) if (out[c] != null) L2.push(`${c} ${A(out[c])} (${toeLen(out[c], c[1])})`);
+    if (out.LF != null && out.RF != null) L2.push('Front total ' + A(out.LF + out.RF)); if (out.LR != null && out.RR != null) { L2.push('Rear total ' + A(out.LR + out.RR)); L2.push('Thrust angle ' + A((out.RR - out.LR) / 2) + ' (+ = points left)'); }
+    $('#strOut').innerHTML = L2.length ? '<p class="num">' + L2.map(esc).join('<br>') + '</p><p class="small">Toe-in positive. Assumes the strings are parallel to the car’s centerline.</p>' : '<p class="small">Enter both gaps for a wheel.</p>';
+  };
+  $('#strForm').oninput();
+  $('#gForm').innerHTML = `<label>Wheel<select id="gSide"><option value="L">Left front</option><option value="R">Right front</option></select></label>` + fld('gDel', 'Turn each way (°)', 20) + fld('gIn', 'Camber, turned to the inside (°)', '') + fld('gOut', 'Camber, turned to the outside (°)', '') + fld('gPin', 'Fore-aft reading, inside (°, optional)', '') + fld('gPout', 'Fore-aft reading, outside (°, optional)', '') + fld('gK', 'SAI to assume if no fore-aft readings (°)', 13);
+  $('#gForm').oninput = $('#gForm').onchange = () => {
+    const g = id => parseFloat($('#' + id).value); const o = { side: $('#gSide').value, delta: g('gDel'), camIn: g('gIn'), camOut: g('gOut') };
+    if (isFinite(g('gPin')) && isFinite(g('gPout'))) { o.pitchIn = g('gPin'); o.pitchOut = g('gPout'); } o.saiGuess = isFinite(g('gK')) ? g('gK') : 13;
+    if (!(o.delta > 3 && isFinite(o.camIn) && isFinite(o.camOut))) { $('#gOut').innerHTML = '<p class="small">Enter both camber readings.</p>'; return; }
+    const r = C.manualSweep(o); $('#gOut').innerHTML = `<p class="num">Caster ${esc(A(r.caster, 2))}${r.sai != null ? ' · SAI ' + esc(A(r.sai, 2)) : ' (SAI assumed ' + esc(A(r.saiAssumed, 1)) + ')'} · camber straight ≈ ${esc(A(r.camber))}</p><p class="small">Exact 3-D solve, not the 1.5× rule of thumb. Gauge readings are against gravity: correct for floor pitch if the floor slopes.</p>`;
+  };
+  $('#gForm').oninput();
+  $('#cvForm').innerHTML = fld('cvDeg', 'Toe angle (°)', 0.1) + fld('cvDia', 'Measured across (mm)', store.profile.odF);
+  $('#cvForm').oninput = () => { const d = parseFloat($('#cvDeg').value), dia = parseFloat($('#cvDia').value); $('#cvOut').innerHTML = isFinite(d) && dia > 0 ? `<p class="num">${esc(C.fmt.len(d, dia, 'mm'))} · ${esc(C.fmt.len(d, dia, 'in'))} · ${esc(C.fmt.dm(d))}</p>` : ''; };
+  $('#cvForm').oninput();
+}
+
+/* ---------------- history + export ---------------- */
+let armed = null;
+function renderHistory() {
+  const h = store.history;
+  $('#hist').innerHTML = h.length ? `<div class="scroll"><table><thead><tr><th>When</th><th>Front total</th><th>Rear total</th><th>Camber LF / RF</th><th>Caster LF / RF</th><th></th></tr></thead><tbody>${h.map((e, i) => { const R = e.results; return `<tr><td>${esc(new Date(e.when).toLocaleDateString())}${e.mode === 'practice' ? ' (practice)' : ''}</td><td class="num">${esc(A(R.totals.front))}</td><td class="num">${esc(A(R.totals.rear))}</td><td class="num">${esc(A(R.wheels.LF.camber))} / ${esc(A(R.wheels.RF.camber))}</td><td class="num">${esc(A(R.wheels.LF.caster, 1))} / ${esc(A(R.wheels.RF.caster, 1))}</td><td><button class="btn small ghost" data-del="${i}">${armed === i ? 'Tap again to delete' : 'Delete'}</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="small">Saved alignments appear here.</p>';
+  $('#hist').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const i = +b.dataset.del; if (armed === i) { store.history.splice(i, 1); armed = null; save(); } else armed = i; renderHistory(); });
+}
+$('#btnSave').onclick = () => { if (!hasAny(results)) { $('#copyMsg').textContent = 'Nothing measured yet.'; return; } store.history.unshift({ when: Date.now(), mode, results: JSON.parse(JSON.stringify(results)), session: JSON.parse(JSON.stringify(S())) }); store.history = store.history.slice(0, 60); save(); renderHistory(); $('#copyMsg').textContent = 'Saved.'; };
+$('#btnCopy').onclick = async () => { const t = summaryText(); try { await navigator.clipboard.writeText(t); $('#copyMsg').textContent = 'Copied.'; } catch (e) { $('#ioText').value = t; $('#dHist').open = true; $('#copyMsg').textContent = 'Copy blocked here: the text is in the History box.'; } };
+let clearArmed = false;
+$('#btnClear').onclick = () => { if (!clearArmed) { clearArmed = true; $('#btnClear').textContent = 'Tap again to clear'; setTimeout(() => { clearArmed = false; $('#btnClear').textContent = 'Clear readings'; }, 4000); return; } D().session = {}; clearArmed = false; save(); computeResults(); renderAll(); $('#btnClear').textContent = 'Clear readings'; };
+$('#btnExport').onclick = () => { $('#ioText').value = JSON.stringify(store); };
+$('#btnCopyExport').onclick = async () => { try { await navigator.clipboard.writeText($('#ioText').value || JSON.stringify(store)); $('#ioMsg').textContent = 'Copied.'; } catch (e) { $('#ioMsg').textContent = 'Copy blocked here; select the text and copy it.'; } };
+$('#btnImport').onclick = () => {
+  let o; try { o = JSON.parse($('#ioText').value); } catch (e) { $('#ioMsg').textContent = 'That is not valid export text.'; return; }
+  if (!o || !o.profile || !o.real) { $('#ioMsg').textContent = 'That is not valid export text.'; return; }
+  store = Object.assign(store, { profile: o.profile, targets: o.targets || store.targets, preset: o.preset || store.preset, prefs: Object.assign(store.prefs, o.prefs || {}), real: o.real, history: Array.isArray(o.history) ? o.history : store.history, hosted: o.hosted || store.hosted });
+  save(); newFusion(); computeResults(); renderAll(); $('#ioMsg').textContent = 'Imported.';
+};
+
+/* ---------------- settings ---------------- */
+function renderSettings() {
+  const p = store.profile, t = store.targets, pr = store.prefs;
+  const tf = (ax, k, lab) => { const x = t[ax][k]; return `<label>${esc(lab)}<input data-t="${ax}.${k}.v" type="number" step="any" inputmode="decimal" value="${x ? x.v : ''}" placeholder="none"></label><label>± tolerance<input data-t="${ax}.${k}.tol" type="number" step="any" inputmode="decimal" value="${x ? x.tol : ''}"></label>`; };
+  $('#settings').innerHTML = `<h3>Car</h3><div class="form">
+      <label>Name<input id="pName" value="${esc(p.name)}"></label>${fld('pWb', 'Wheelbase (mm)', p.wheelbase)}${fld('pTf', 'Front track (mm)', p.trackF)}${fld('pTr', 'Rear track (mm)', p.trackR)}
+      ${fld('pOdF', 'Front tire diameter (mm)', p.odF)}${fld('pOdR', 'Rear tire diameter (mm)', p.odR)}${fld('pRatio', 'Steering ratio (optional)', p.ratio ?? '')}${fld('pDpt', 'Front toe per tie-rod turn, ° per wheel (optional)', p.degPerTurnF ?? '')}</div>
+    <p class="small">Defaults: stock S13 wheelbase and track, tire diameters from 255/35R18 front and 265/35R18 rear. Edit to match your car.</p>
+    <h3 style="margin-top:12px">Targets</h3>
+    <label style="max-width:360px">Preset<select id="tPreset">${Object.entries(PRESETS).map(([k, v]) => `<option value="${k}" ${store.preset === k ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}<option value="custom" ${store.preset === 'custom' ? 'selected' : ''}>Custom</option></select></label>
+    <div class="form">${tf('F', 'camber', 'Front camber (°)')}${tf('F', 'toe', 'Front toe per wheel (°, in +)')}${tf('F', 'caster', 'Caster (°)')}${tf('F', 'sai', 'SAI (°)')}${tf('R', 'camber', 'Rear camber (°)')}${tf('R', 'toe', 'Rear toe per wheel (°, in +)')}</div>
+    <p class="small">Factory preset: 240SX front values from the service manual (camber −1.5 to 0, caster +6 to +7.5, kingpin 12.5–14, total toe +0.012 to +0.091 in, converted at the stock 24.7 in tire). It lists no rear values.</p>
+    <h3 style="margin-top:12px">Display and sound</h3>
+    <div class="actions"><span class="seg"><button data-pf="angle:dec" aria-pressed="${pr.angle === 'dec'}">Decimal °</button><button data-pf="angle:dm" aria-pressed="${pr.angle === 'dm'}">° and ′</button></span>
+      <span class="seg"><button data-pf="toeUnit:deg" aria-pressed="${pr.toeUnit === 'deg'}">Toe in °</button><button data-pf="toeUnit:mm" aria-pressed="${pr.toeUnit === 'mm'}">mm</button><button data-pf="toeUnit:in" aria-pressed="${pr.toeUnit === 'in'}">in</button></span>
+      <span class="seg"><button data-pf="voice:1" aria-pressed="${pr.voice}">Voice on</button><button data-pf="voice:0" aria-pressed="${!pr.voice}">Voice off</button></span>
+</div>
+    <h3 style="margin-top:12px">Measuring kit</h3>
+    <div class="actions"><span class="seg" role="group" aria-label="Kit"><button data-pf="kit:gauge" aria-pressed="${pr.kit === 'gauge'}">Phone gauge (iPhone 17 Pro Max print)</button><button data-pf="kit:carrier" aria-pressed="${pr.kit === 'carrier'}">Bar + carrier</button><button data-pf="kit:bare" aria-pressed="${pr.kit === 'bare'}">Bar, bare phone</button></span></div>
+    <p class="small">${pr.kit === 'gauge' ? 'One printed part, no other hardware: the phone snaps in and the gauge’s feet sit on the rim lip.' : 'Aluminium angle across the rim lips' + (pr.kit === 'carrier' ? ', phone in the printed carrier.' : ', phone on its shelf.')}</p>
+    <h3 style="margin-top:16px">Calibration and kit (${mode === 'practice' ? 'practice car' : 'this phone'})</h3>
+    <p class="small">${D().cal ? 'Phone calibrated ' + esc(ago(D().cal.when)) + '. ' : 'Phone not calibrated. '}${D().kit && D().kit.kappa != null ? 'Toe kit offset ' + esc(A(D().kit.kappa, 3)) + ' (from ' + esc(ago(D().kit.when)) + ', phone ' + (D().kit.face ? 'screen up' : 'screen down') + ').' : 'Toe kit offset not measured yet.'}${D().kit && D().kit.camBias != null ? ' Phone x-axis offset ' + esc(A(D().kit.camBias, 3)) + '.' : ''}${D().kit && D().kit.gyroScale != null ? ' Gyro scale ' + (D().kit.gyroScale * 100).toFixed(2).replace('-', '−') + '%.' : ''}</p>
+    <div class="actions"><button class="btn small ghost" id="rsKit">Forget kit offset</button><button class="btn small ghost" id="rsCal">Forget calibration</button></div>
+    <h3 style="margin-top:16px">Hosted copy</h3><div class="form"><label>Link to your hosted copy<input id="hostIn2" type="url" value="${esc(store.hosted || '')}" placeholder="https://…"></label></div>`;
+  const num = id => { const v = parseFloat($('#' + id).value); return isFinite(v) ? v : null; };
+  $('#settings').oninput = e => {
+    const id = e.target.id; if (!id && !e.target.dataset.t) return;
+    if (e.target.dataset.t) { const [ax, k, f] = e.target.dataset.t.split('.'); const v = parseFloat(e.target.value); if (!isFinite(v) && f === 'v') t[ax][k] = null; else { t[ax][k] = t[ax][k] || { v: 0, tol: 0.1 }; if (isFinite(v)) t[ax][k][f] = f === 'tol' ? Math.abs(v) : v; } store.preset = 'custom'; $('#tPreset').value = 'custom'; }
+    else if (id === 'pName') p.name = e.target.value.slice(0, 80);
+    else if (id === 'hostIn2') { const v = e.target.value.trim(); store.hosted = /^https:\/\//.test(v) ? v : ''; }
+    else { const map = { pWb: 'wheelbase', pTf: 'trackF', pTr: 'trackR', pOdF: 'odF', pOdR: 'odR', pRatio: 'ratio', pDpt: 'degPerTurnF' }; if (map[id]) p[map[id]] = num(id); }
+    save(); renderChips(); computeResults(); drawCar(); renderTotals(); renderResults();
+  };
+  $('#tPreset').onchange = e => { const k = e.target.value; if (PRESETS[k]) { store.targets = JSON.parse(JSON.stringify(PRESETS[k].t)); store.preset = k; save(); renderSettings(); computeResults(); renderAll(); } };
+  $('#settings').querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.pf.split(':'); store.prefs[k] = k === 'voice' ? v === '1' : v; if (k === 'kit') { P.setKit(v); store.prefs.kitChosen = true; D().kit = {}; renderHelp(); } save(); renderSettings(); renderAll(); });
+  $('#rsKit').onclick = () => { D().kit = {}; save(); renderSettings(); renderMeasure(); };
+  $('#rsCal').onclick = () => { D().cal = null; save(); newFusion(); renderSettings(); renderAll(); };
+}
+
+/* ---------------- help ---------------- */
+function gaugeDiagram() {
+  // left wheel seen from the outside, car's front to the right; the gauge sticks out toward you
+  const cx = 180, cy = 112, bar = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e0782a" stroke-width="8" stroke-linecap="round"/>`;
+  const lab = (x, y, t, anc) => `<text x="${x}" y="${y}" font-size="11.5" fill="var(--ink)" text-anchor="${anc || 'middle'}">${t}</text>`;
+  return `<svg viewBox="0 0 360 222" role="img" aria-label="Where the gauge goes on the wheel" style="width:100%;max-width:440px;display:block;margin:6px 0 10px">
+    <circle cx="${cx}" cy="${cy}" r="80" fill="var(--ink)" opacity=".85"/><circle cx="${cx}" cy="${cy}" r="60" fill="var(--bg)" stroke="var(--mute)" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="12" fill="var(--mute)" opacity=".5"/>
+    ${bar(cx - 28, cy - 52, cx + 28, cy - 52)}${bar(cx - 52, cy - 28, cx - 52, cy + 28)}${bar(cx + 52, cy - 28, cx + 52, cy + 28)}
+    ${lab(cx, 16, 'Toe and caster: flat on top, screen up')}
+    ${lab(92, cy - 10, 'A upright', 'end')}${lab(92, cy + 5, 'E upside down', 'end')}${lab(92, cy + 20, 'screen to rear', 'end')}
+    ${lab(268, cy - 10, 'D upside down', 'start')}${lab(268, cy + 5, 'B upright', 'start')}${lab(268, cy + 20, 'screen to front', 'start')}
+    ${lab(cx, 214, 'Back of the gauge always toward the hub · car’s front →')}</svg>`;
+}
+function renderHelp() {
+  const g = isGauge();
+  const kit = g ? `<h3>Kit: the phone gauge</h3><p>One ASA print, nothing else. The iPhone 17 Pro Max snaps in screen up: bottom edge first under the two corner lips, then press the top down until the latch clicks. To remove it, pull the latch tab toward the top and lift. Four feet, two on each long edge, sit on the rim lip; their faces are flat bands, so the lip’s crown always lands on a flat face on 16 to 20 inch wheels. The back of the gauge always faces the hub.</p>
+  <p>Place the feet so their top edges are level with the rim’s outer edge, never on the tire. Wipe the lip where the feet go. For caster and toe-out on turns you also need something to hold the brake pedal down and, ideally, two squares of vinyl tile with grease between them under each front tire.</p>
+  ${gaugeDiagram()}
+  <h3>Printing it</h3><p>ASA, print with the back on the bed (as the file is oriented), no supports. 0.2 mm layers, 4 walls, 5 top and bottom layers, 30–40% gyroid infill, nozzle about 260 °C, bed 100 °C, door closed, part fan 0–20%. Print the two small fit-test pieces first if you want to check the snap before the full part. If the phone is very tight, set XY shrinkage compensation (ASA shrinks about 0.5%) rather than scaling the model.</p>`
+    : `<h3>Kit</h3><p>A straight aluminium angle about 24 in (600 mm) long, 1.5 × 1.5 × 1/8 in. Stand it on one leg: that upright leg is the measuring edge. Two bungee cords, something to hold the brake pedal down, and for caster and turns two squares of vinyl tile with grease between them under each front tire.</p>
+  <h3>Printed carrier</h3><p>The phone lies in the carrier, held by two rubber bands over the posts and a side shim if needed. The carrier has a bar slot along each long edge with two M4×16 clamp screws (nuts drop into the slots from the top). Seat it on the upright leg’s top edge, slot nearest the wheel, and snug the screws. The two rim feet clamp near the bar ends; their noses touch the rim lips so the bar clears the tire. For camber, put the carrier’s flat bottom against the bar. Print the carrier bottom-down (that face is the datum), the feet standing on their back face with the nose up. ASA or PETG, 4 walls, 20% infill. Keep the same face up and the same parts for a whole session; switching kits forgets the stored kit offset.</p>`;
+  const camber = g ? `<h3>Camber</h3><p>Gauge standing on the rim lip, back toward the hub. Upright at the rear of the rim (screen to the rear), then upside down at the front (screen to the front); their average cancels the gauge and phone offsets. The first wheel also gets the two mirror positions (upright at the front, upside down at the rear), which measures the phone’s own sensor offset for the other wheels. Keep it plumb within 1.5°.</p>`
+    : `<h3>Camber</h3><p>Bar upright across the rim lips (12 and 6 o’clock, never the tire). Phone (or carrier bottom) flat on the bar, centered at hub height. One reading upright, one upside down: their average cancels the phone’s sensor tilt, the case and the camera bump.</p>`;
+  const toe = g ? `<h3>Toe</h3><p>Gauge flat on top of the wheel, screen up, feet on the lip, phone top toward the front, level within 1°. Carry it to the next wheel flat and pointing the same way, no spinning. Each lap ends back at the first wheel so gyro drift can be removed. The Precision mode adds a lap with the phone pointing backward, which uses the other pair of feet and cancels any difference between them; later Quick runs reuse that offset.</p>`
+    : `<h3>Toe</h3><p>Bar level across the rim lips at hub height. With the carrier: seat it on the bar’s top edge, slot nearest the wheel. Without: phone flat on the angle’s shelf, pushed against the upright leg. Phone top toward the front. Carry it to the next wheel flat and pointing the same way, no spinning. Each lap ends back at the first wheel so gyro drift can be removed. The Precision mode adds a lap with the phone pointing backward, which measures and cancels the bar and carrier errors; later Quick runs reuse that kit offset as long as you keep the same face up.</p>`;
+  const caster = g ? `<h3>Caster and SAI</h3><p>Nothing is strapped to the wheel. Brake held. The app first has you spin the gauge one full turn on the rear wheel, which measures the gyro’s scale. Then, with the wheel straight and turned about 30° each way, it reads the wheel’s heading (gauge on top, against the rear wheel, which does not steer) and its camber (gauge upright and upside down on the lip). Caster and SAI come from an exact fit of the wheel turning about a tilted axis. Run toe first so straight ahead is known exactly. SAI is the less precise of the two; turning further helps it.</p>`
+    : `<h3>Caster and SAI</h3><p>With the carrier: bungee the bar level across the rim lips and clamp the carrier on it, phone top forward. Without: bungee the bar upright and the phone to it. Hold the brake. Steer about 20° left, 20° right, back to center; the app tells you when. The gyro measures the steering angle and the gravity change gives the steering axis. Run toe first so straight ahead is known exactly.</p>`;
+  const acc = g ? [['Toe per wheel, Precision', '±0.03°'], ['Total toe, Precision', '±0.02°'], ['Total toe, Quick', '±0.04°'], ['Thrust angle', '±0.03°'], ['Camber (with floor check)', '±0.07°'], ['Caster', '±0.08°'], ['SAI', '±0.21°'], ['Floor slope', '±0.08°'], ['Toe-out on turns', '±0.04°']]
+    : [['Toe per wheel, Precision', '±0.03°'], ['Total toe, Precision', '±0.04°'], ['Total toe, Quick', '±0.05°'], ['Thrust angle', '±0.03°'], ['Camber (with floor check)', '±0.06°'], ['Caster', '±0.17°'], ['SAI', '±0.13°'], ['Floor slope', '±0.04°'], ['Toe-out on turns', '±0.04°']];
+  $('#help').innerHTML = `<div class="cols"><div>${kit}
+  <h3>Order</h3><p>Calibrate the phone, check the floor, then camber, toe, caster. Bounce the car and roll it a little before measuring so the suspension settles. Steering wheel centered and left alone during toe.</p>
+  ${camber}${toe}
+  <h3>Body references</h3><p>Pick one straight, symmetric surface on each side (rocker panel or pinch weld, same spot both sides). Their average direction is the body centerline used for each wheel’s individual toe and the thrust angle.</p>
+  ${caster}
+  </div><div>
+  <h3>Accuracy (${g ? 'phone gauge' : 'bar kit'})</h3><p>Checked against 40 simulated cars and phones (20 with each kit) with realistic errors: accelerometer offsets, scale and cross-axis errors, gyro scale, drift and noise, both iPhone and Android sensor conventions, ${g ? 'printed feet that are not perfectly square, the phone seated slightly crooked, uneven contact on the lip,' : 'bars that are not square, phone edges that are not parallel, camera bumps,'} uneven floors. Typical (2σ) error:</p>
+  <div class="scroll"><table><tbody>${acc.map(([k, v]) => `<tr><td>${k}</td><td class="num">${v}</td></tr>`).join('')}</tbody></table></div>
+  <p class="small">Real phones and wheels differ: a bent or curbed lip under a foot shows up directly. Measure twice before adjusting; readings that agree within these numbers are trustworthy.</p>
+  <h3>Why a separate copy for measuring</h3><p>Claude’s artifact viewer runs pages in a sandbox that blocks motion sensors. The same file opened directly in Safari or Chrome over https can read them. Results can move between the two with Export and Import.</p>
+  <h3>Tips</h3><p>Same phone face up for every reading in a session. Re-run calibration if the phone has been in the sun or cold. Use Live adjust for the actual wrenching, then re-run the full check.</p>
+  </div></div>`;
+}
+
+/* ---------------- boot ---------------- */
+function renderAll() { renderChips(); renderNotice(); renderMeasure(); drawCar(); renderTotals(); renderResults(); }
+computeResults(); newFusion(); renderTools(); renderHistory(); renderSettings(); renderHelp(); renderAll();
+startLive(false);
+window.__wa = { store: () => store, setMode, sensor, go, results: () => results, runner: () => runner, setSpeed: x => { if (sensor.rig) { sensor.simBase = sensor.rig.t; sensor.t0 = performance.now(); } sensor.speed = x; } };
+}
+
+</script>
+</body></html>
